@@ -6,9 +6,29 @@ const ctx = canvas.getContext("2d");
 const labBackground = new window.LabBackground();
 const aperture = new window.TungstenAperture();
 const player = new window.Player();
-const controls = new window.InputControls(canvas, () => {
-  player.triggerDash();
-  aperture.pulse(0.65);
+
+const controls = new window.InputControls(canvas, {
+  onDash: () => {
+    player.triggerDash();
+    aperture.pulse(0.65);
+  },
+  onToggleAperture: (forceAllow) => {
+    const center = { x: player.x, y: player.y - player.bodyHeight * 0.45 };
+    aperture.toggleActivation(center, forceAllow ? !aperture.isActive() : undefined);
+  },
+  onAdjustFocus: (delta) => {
+    if (aperture.isActive()) {
+      aperture.adjustFocus(delta);
+    }
+  },
+  onSetFocus: (value) => {
+    aperture.setFocus(value);
+  },
+  onCanvasClick: (x, y) => {
+    if (aperture.isPointInsideHousing(x, y)) {
+      aperture.toggleActivation(null, !aperture.isActive());
+    }
+  },
 });
 
 const state = {
@@ -51,7 +71,7 @@ function resizeCanvas() {
 
   labBackground.resize(state.width, state.height, state.dpr);
   const { cx, cy, apertureOuterR, apertureInnerR } = labBackground.layout;
-  aperture.resize(cx, cy, apertureOuterR, apertureInnerR);
+  aperture.resize(cx, cy, apertureOuterR, apertureInnerR, state.width, state.height);
 
   const bounds = getPlayBounds();
   if (!state.initialized) {
@@ -67,20 +87,36 @@ function resizeCanvas() {
 function update(dt) {
   state.elapsed += dt;
 
+  const playerCenter = {
+    x: player.x,
+    y: player.y - player.bodyHeight * 0.45,
+  };
+
   // Sample keyboard, virtual joystick, or canvas drag steering
-  controls.sample(player.x, player.y - player.bodyHeight * 0.45);
+  controls.sample(playerCenter.x, playerCenter.y);
 
   // Update player character with smooth movement inside chamber bounds
   player.update(dt, controls, getPlayBounds());
 
-  // Sync mobile dash button cooldown arc
-  controls.updateDashCooldown(player.dashCooldownTimer, player.dashCooldown);
+  // Apply keyboard focus adjustments (Q / F or [ / ]) when aperture is active
+  if (aperture.isActive()) {
+    const focusDelta = controls.getFocusDelta(dt);
+    if (focusDelta !== 0) {
+      aperture.adjustFocus(focusDelta);
+    }
+  }
 
-  // Update animated circular tungsten iris aperture (responds gently to player proximity)
-  aperture.update(dt, state.elapsed, {
-    x: player.x,
-    y: player.y - player.bodyHeight * 0.45,
-  });
+  // Sync mobile dash cooldown ring & contextual aperture UI
+  controls.updateDashCooldown(player.dashCooldownTimer, player.dashCooldown);
+  controls.updateApertureUI(
+    aperture.isActive(),
+    aperture.isPlayerInRange(),
+    aperture.getFocus()
+  );
+
+  // Update animated circular tungsten iris aperture & focused beam
+  const aimTarget = controls.getAimTarget(player.x, player.y - player.bodyHeight * 0.45);
+  aperture.update(dt, state.elapsed, { x: player.x, y: player.y - player.bodyHeight * 0.45 }, aimTarget);
 
   // Subtle camera parallax responding to player position
   const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
@@ -96,7 +132,6 @@ function update(dt) {
 }
 
 function renderControlHint() {
-  // Keep mobile / touch screens uncluttered when on-screen controls are visible
   if (
     state.width <= 900 ||
     document.body.classList.contains("touch-active") ||
@@ -106,12 +141,16 @@ function renderControlHint() {
   }
 
   const { width, height } = state;
+  const hint = aperture.isActive()
+    ? "AIM MOUSE · Q/F OR SCROLL FOCUS · E / CLICK APERTURE TO CLOSE"
+    : "WASD / ARROWS MOVE · SHIFT DASH · E OR CLICK APERTURE TO ACTIVATE";
+
   ctx.save();
   ctx.font = "11px ui-monospace, monospace";
   ctx.textAlign = "right";
   ctx.textBaseline = "bottom";
-  ctx.fillStyle = "rgba(220, 228, 238, 0.42)";
-  ctx.fillText("WASD / ARROWS · SHIFT / SPACE DASH · DRAG TO MOVE", width - 18, height - 12);
+  ctx.fillStyle = "rgba(220, 228, 238, 0.48)";
+  ctx.fillText(hint, width - 18, height - 12);
   ctx.restore();
 }
 
@@ -122,7 +161,8 @@ function render() {
   ctx.fillRect(0, 0, width, height);
 
   labBackground.render(ctx, elapsed, parallax);
-  aperture.render(ctx, elapsed);
+  aperture.renderMechanism(ctx, elapsed);
+  aperture.renderLightBeam(ctx, elapsed);
   player.render(ctx);
   renderControlHint();
 }

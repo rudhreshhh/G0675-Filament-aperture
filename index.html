@@ -19,13 +19,35 @@
       <div id="touchKnob" class="touch-knob" aria-hidden="true"></div>
     </div>
 
-    <button id="touchDash" class="touch-dash" type="button" aria-label="Dash">
-      <svg class="touch-dash__ring" viewBox="0 0 64 64" aria-hidden="true">
-        <circle class="touch-dash__track" cx="32" cy="32" r="28" />
-        <circle id="touchDashRing" class="touch-dash__progress" cx="32" cy="32" r="28" />
-      </svg>
-      <span class="touch-dash__label">DASH</span>
-    </button>
+    <div class="touch-actions">
+      <div id="touchFocusBar" class="touch-focus-bar" aria-label="Aperture light focus">
+        <span class="touch-focus-bar__label">FOCUS</span>
+        <input
+          id="touchFocusSlider"
+          class="touch-focus-bar__slider"
+          type="range"
+          min="0.08"
+          max="0.95"
+          step="0.01"
+          value="0.35"
+          aria-label="Adjust iris focus width"
+        />
+      </div>
+
+      <div class="touch-buttons">
+        <button id="touchActivate" class="touch-activate" type="button" aria-label="Activate aperture">
+          IRIS
+        </button>
+
+        <button id="touchDash" class="touch-dash" type="button" aria-label="Dash">
+          <svg class="touch-dash__ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="touch-dash__track" cx="32" cy="32" r="28" />
+            <circle id="touchDashRing" class="touch-dash__progress" cx="32" cy="32" r="28" />
+          </svg>
+          <span class="touch-dash__label">DASH</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <script src="background.js" defer></script>

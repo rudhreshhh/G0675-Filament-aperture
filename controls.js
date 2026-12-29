@@ -1,11 +1,11 @@
 "use strict";
 
 /**
- * Unified Keyboard + Responsive Mobile Touch Input Controller
- * - Keyboard: Arrow keys + WASD for smooth 4/8-way movement; Shift / Space for dash.
- * - Mobile Touch: Multi-touch safe virtual analog joystick (bottom-left)
- *   plus dedicated dash button with live cooldown ring (bottom-right).
- * - Desktop Fallback: Hold/drag anywhere on the canvas to guide the player.
+ * Unified Keyboard + Mouse + Responsive Mobile Touch Input Controller
+ * - Movement: Arrow keys / WASD, virtual analog joystick (mobile), or canvas drag.
+ * - Dash: Shift / Space or mobile DASH button (with live cooldown ring).
+ * - Aperture Activation: E / Enter, clicking the circular aperture, or mobile ACTIVATE button.
+ * - Light Focus: Q / F (or [ / ]), mouse wheel, or mobile focus slider when active.
  */
 (function () {
   function clamp(value, min, max) {
@@ -13,20 +13,31 @@
   }
 
   class InputControls {
-    constructor(canvas, onDash) {
+    constructor(canvas, callbacks = {}) {
       this.canvas = canvas;
-      this.onDash = typeof onDash === "function" ? onDash : () => {};
+      this.onDash = typeof callbacks.onDash === "function" ? callbacks.onDash : () => {};
+      this.onToggleAperture =
+        typeof callbacks.onToggleAperture === "function" ? callbacks.onToggleAperture : () => {};
+      this.onAdjustFocus =
+        typeof callbacks.onAdjustFocus === "function" ? callbacks.onAdjustFocus : () => {};
+      this.onSetFocus =
+        typeof callbacks.onSetFocus === "function" ? callbacks.onSetFocus : () => {};
+      this.onCanvasClick =
+        typeof callbacks.onCanvasClick === "function" ? callbacks.onCanvasClick : () => {};
 
       // Keyboard state
       this.keys = new Set();
 
-      // Canvas hold-to-steer state (used when neither keyboard nor joystick is active)
+      // Pointer & aim state
       this.pointer = {
         x: 0,
         y: 0,
         down: false,
         pointerId: null,
+        hasMoved: false,
+        lastMoveTime: 0,
       };
+      this.pointerDownPos = { x: 0, y: 0 };
 
       // Virtual joystick state (multi-touch isolated)
       this.joystickEl = document.getElementById("touchJoystick");
@@ -40,12 +51,12 @@
       this.joyState = {
         active: false,
         pointerId: null,
-        x: 0, // normalized [-1, 1]
+        x: 0,
         y: 0,
         maxRadius: 42,
       };
 
-      // Dash button state & cooldown ring
+      // Mobile dash button state & cooldown ring
       this.dashBtnEl = document.getElementById("touchDash");
       this.dashRingEl = document.getElementById("touchDashRing");
       this.dashCircumference = 2 * Math.PI * 28;
@@ -53,6 +64,11 @@
         this.dashRingEl.style.strokeDasharray = `${this.dashCircumference}`;
         this.dashRingEl.style.strokeDashoffset = "0";
       }
+
+      // Mobile aperture activate & focus controls
+      this.activateBtnEl = document.getElementById("touchActivate");
+      this.focusBarEl = document.getElementById("touchFocusBar");
+      this.focusSliderEl = document.getElementById("touchFocusSlider");
 
       // Unified movement output read by Player.update()
       this.moveX = 0;
@@ -88,13 +104,16 @@
           this.keys.add(`key:${key}`);
         }
 
-        if (
-          isFreshPress &&
-          (event.code === "ShiftLeft" ||
+        if (isFreshPress) {
+          if (
+            event.code === "ShiftLeft" ||
             event.code === "ShiftRight" ||
-            event.code === "Space")
-        ) {
-          this.onDash();
+            event.code === "Space"
+          ) {
+            this.onDash();
+          } else if (event.code === "KeyE" || event.code === "Enter") {
+            this.onToggleAperture(false);
+          }
         }
       });
 
@@ -111,9 +130,8 @@
         this.pointer.down = false;
         this.pointer.pointerId = null;
         this._resetJoystick();
-        if (this.dashBtnEl) {
-          this.dashBtnEl.classList.remove("is-pressed");
-        }
+        if (this.dashBtnEl) this.dashBtnEl.classList.remove("is-pressed");
+        if (this.activateBtnEl) this.activateBtnEl.classList.remove("is-pressed");
       };
 
       window.addEventListener("blur", resetAll);
@@ -121,7 +139,19 @@
         if (document.hidden) resetAll();
       });
 
-      // Reveal touch UI automatically if user touches screen on hybrid devices
+      // Mouse wheel tightens / widens aperture light focus
+      window.addEventListener(
+        "wheel",
+        (event) => {
+          const delta = Math.sign(event.deltaY) * 0.07;
+          if (delta !== 0) {
+            this.onAdjustFocus(delta);
+          }
+        },
+        { passive: true }
+      );
+
+      // Reveal touch UI automatically on first touch for hybrid devices
       window.addEventListener(
         "touchstart",
         () => {
@@ -130,7 +160,7 @@
         { passive: true, once: true }
       );
 
-      // Canvas direct pointer/drag steering (ignored when interacting with touch controls)
+      // Canvas direct pointer steering & click-to-toggle aperture
       this.canvas.addEventListener("pointerdown", (event) => {
         if (event.pointerType === "touch") {
           this._enableTouchUI();
@@ -140,20 +170,35 @@
         this.pointer.x = event.clientX;
         this.pointer.y = event.clientY;
         this.pointer.down = true;
+        this.pointer.hasMoved = true;
+        this.pointer.lastMoveTime = performance.now();
+        this.pointerDownPos.x = event.clientX;
+        this.pointerDownPos.y = event.clientY;
       });
 
       window.addEventListener("pointermove", (event) => {
         if (this.pointer.pointerId === event.pointerId) {
           this.pointer.x = event.clientX;
           this.pointer.y = event.clientY;
+          this.pointer.hasMoved = true;
+          this.pointer.lastMoveTime = performance.now();
         } else if (this.pointer.pointerId === null && event.pointerType === "mouse") {
           this.pointer.x = event.clientX;
           this.pointer.y = event.clientY;
+          this.pointer.hasMoved = true;
+          this.pointer.lastMoveTime = performance.now();
         }
       });
 
       const releaseCanvasPointer = (event) => {
         if (this.pointer.pointerId === event.pointerId) {
+          const moveDist = Math.hypot(
+            event.clientX - this.pointerDownPos.x,
+            event.clientY - this.pointerDownPos.y
+          );
+          if (moveDist < 10) {
+            this.onCanvasClick(event.clientX, event.clientY);
+          }
           this.pointer.down = false;
           this.pointer.pointerId = null;
         }
@@ -197,7 +242,7 @@
         this.joystickEl.addEventListener("lostpointercapture", releaseJoy);
       }
 
-      // Dedicated mobile dash button events
+      // Dedicated mobile dash button
       if (this.dashBtnEl) {
         this.dashBtnEl.addEventListener("pointerdown", (event) => {
           event.preventDefault();
@@ -207,12 +252,39 @@
           this.onDash();
         });
 
-        const releaseDash = () => {
-          this.dashBtnEl.classList.remove("is-pressed");
-        };
+        const releaseDash = () => this.dashBtnEl.classList.remove("is-pressed");
         this.dashBtnEl.addEventListener("pointerup", releaseDash);
         this.dashBtnEl.addEventListener("pointercancel", releaseDash);
         this.dashBtnEl.addEventListener("pointerleave", releaseDash);
+      }
+
+      // Dedicated mobile aperture activate/focus button
+      if (this.activateBtnEl) {
+        this.activateBtnEl.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.pointerType === "touch") this._enableTouchUI();
+          this.activateBtnEl.classList.add("is-pressed");
+          this.onToggleAperture(true);
+        });
+
+        const releaseAct = () => this.activateBtnEl.classList.remove("is-pressed");
+        this.activateBtnEl.addEventListener("pointerup", releaseAct);
+        this.activateBtnEl.addEventListener("pointercancel", releaseAct);
+        this.activateBtnEl.addEventListener("pointerleave", releaseAct);
+      }
+
+      // Mobile / touch focus slider (tight <-> wide)
+      if (this.focusSliderEl) {
+        const stopProp = (event) => event.stopPropagation();
+        this.focusSliderEl.addEventListener("pointerdown", stopProp);
+        this.focusSliderEl.addEventListener("touchstart", stopProp, { passive: true });
+        this.focusSliderEl.addEventListener("input", () => {
+          const val = parseFloat(this.focusSliderEl.value);
+          if (!Number.isNaN(val)) {
+            this.onSetFocus(val);
+          }
+        });
       }
     }
 
@@ -257,12 +329,8 @@
       this.joyState.pointerId = null;
       this.joyState.x = 0;
       this.joyState.y = 0;
-      if (this.joystickEl) {
-        this.joystickEl.classList.remove("is-active");
-      }
-      if (this.knobEl) {
-        this.knobEl.style.transform = "translate3d(0px, 0px, 0px)";
-      }
+      if (this.joystickEl) this.joystickEl.classList.remove("is-active");
+      if (this.knobEl) this.knobEl.style.transform = "translate3d(0px, 0px, 0px)";
       this._updateDirectionHighlights(0, 0);
     }
 
@@ -272,6 +340,33 @@
       if (this.dirArrows.down) this.dirArrows.down.classList.toggle("is-lit", y > thresh);
       if (this.dirArrows.left) this.dirArrows.left.classList.toggle("is-lit", x < -thresh);
       if (this.dirArrows.right) this.dirArrows.right.classList.toggle("is-lit", x > thresh);
+    }
+
+    /**
+     * Returns continuous focus adjustment speed (-1 narrow .. +1 wide) from keyboard.
+     */
+    getFocusDelta(dt) {
+      let dir = 0;
+      if (this.keys.has("KeyQ") || this.keys.has("BracketLeft") || this.keys.has("Minus")) {
+        dir -= 1;
+      }
+      if (this.keys.has("KeyF") || this.keys.has("BracketRight") || this.keys.has("Equal")) {
+        dir += 1;
+      }
+      return dir * dt * 0.85;
+    }
+
+    /**
+     * Returns the preferred aim point for the focused aperture light beam.
+     * Uses mouse/touch pointer if moved recently; otherwise follows the player silhouette.
+     */
+    getAimTarget(playerX, playerYCenter) {
+      const pointerRecent =
+        this.pointer.hasMoved && performance.now() - this.pointer.lastMoveTime < 2800;
+      if (pointerRecent) {
+        return { x: this.pointer.x, y: this.pointer.y };
+      }
+      return { x: playerX, y: playerYCenter };
     }
 
     /**
@@ -321,9 +416,22 @@
       if (!this.dashBtnEl || !this.dashRingEl) return;
       const ratio = total > 0 ? clamp(remaining / total, 0, 1) : 0;
       this.dashBtnEl.classList.toggle("is-cooling", ratio > 0.01);
-      // Full ring when ready (offset = 0); depletes during cooldown then refills
       const offset = this.dashCircumference * ratio;
       this.dashRingEl.style.strokeDashoffset = `${offset.toFixed(2)}`;
+    }
+
+    updateApertureUI(isActive, inRange, focusValue) {
+      if (this.activateBtnEl) {
+        this.activateBtnEl.classList.toggle("is-active", isActive);
+        this.activateBtnEl.classList.toggle("is-ready", !isActive && inRange);
+        this.activateBtnEl.textContent = isActive ? "CLOSE" : "IRIS";
+      }
+      if (this.focusBarEl) {
+        this.focusBarEl.classList.toggle("is-visible", isActive);
+      }
+      if (this.focusSliderEl && document.activeElement !== this.focusSliderEl) {
+        this.focusSliderEl.value = focusValue.toFixed(2);
+      }
     }
   }
 
