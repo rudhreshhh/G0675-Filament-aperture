@@ -192,6 +192,38 @@ body {
   display: none;
 }
 
+/* Overheating Glass Anode Hazard Warning Banner */
+.hazard-warning {
+  position: fixed;
+  top: max(72px, calc(env(safe-area-inset-top) + 64px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  z-index: 14;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(36, 16, 6, 0.86);
+  border: 1px solid rgba(255, 184, 72, 0.65);
+  color: #ffd588;
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+
+.hazard-warning.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.hazard-warning.is-critical {
+  background: rgba(48, 10, 6, 0.9);
+  border-color: rgba(255, 86, 52, 0.88);
+  color: #ff9c82;
+  box-shadow: 0 0 18px rgba(255, 72, 36, 0.42);
+  animation: timerPulse 520ms ease-in-out infinite alternate;
+}
+
 /* Top Objective HUD Bar */
 .objective-hud {
   position: fixed;

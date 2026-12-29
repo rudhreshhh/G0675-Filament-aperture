@@ -13,6 +13,7 @@ let activeBg = backgrounds[1];
 
 const aperture = new window.DualApertureSystem();
 const shutters = new window.ShutterBlades();
+const hazards = new window.AnodeHazards();
 const physics = new window.BumperPhysics();
 const player = new window.Player();
 
@@ -113,6 +114,7 @@ function switchSector(sector) {
   activeBg.resize(state.width, state.height, state.dpr);
   aperture.resize(activeBg.layout, currentSector, state.width, state.height);
   shutters.resize(state.width, state.height, activeBg.layout, currentSector);
+  hazards.resize(state.width, state.height, activeBg.layout, currentSector);
   aperture.deactivateAll();
   aperture.spawnShockwave(sector === 2 ? "cyan" : "amber", 2.6);
 
@@ -143,6 +145,7 @@ function resizeCanvas() {
   activeBg.resize(state.width, state.height, state.dpr);
   aperture.resize(activeBg.layout, currentSector, state.width, state.height);
   shutters.resize(state.width, state.height, activeBg.layout, currentSector);
+  hazards.resize(state.width, state.height, activeBg.layout, currentSector);
   physics.resize(state.width, state.height, activeBg.layout, currentSector);
   objective.resize(state.width, state.height, activeBg.layout);
 
@@ -201,6 +204,9 @@ function update(dt) {
   );
   syncApertureStatusHUD();
 
+  // Step overheating glass anode environmental hazards
+  hazards.update(dt, player, physics);
+
   // Step angled bumper rebound physics for orbs & sparks
   physics.update(dt, player, aperture);
 
@@ -253,6 +259,7 @@ function render() {
   aperture.renderMechanism(ctx, elapsed);
   aperture.renderLightBeam(ctx, elapsed, shutters);
   shutters.render(ctx);
+  hazards.render(ctx, elapsed);
   physics.render(ctx);
   objective.render(ctx, player, aperture);
   player.render(ctx);
