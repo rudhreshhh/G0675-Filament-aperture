@@ -51,6 +51,7 @@
 
       // DOM HUD & notification references
       this.hudEl = document.getElementById("objectiveHud");
+      this.labelEl = document.getElementById("objectiveLabel");
       this.timerEl = document.getElementById("objectiveTimer");
       this.fillEl = document.getElementById("objectiveProgressFill");
       this.pctEl = document.getElementById("objectivePct");
@@ -59,11 +60,22 @@
       this.noticeSubEl = document.getElementById("objectiveNoticeSub");
       this.noticeStatsEl = document.getElementById("objectiveNoticeStats");
       this.retryBtnEl = document.getElementById("objectiveRetryBtn");
+      this.nextBtnEl = document.getElementById("objectiveNextBtn");
+      this.sector = 1;
+      this.onNextSector = options.onNextSector || null;
 
       if (this.retryBtnEl) {
         this.retryBtnEl.addEventListener("click", (event) => {
           event.stopPropagation();
           this.reset();
+        });
+      }
+      if (this.nextBtnEl) {
+        this.nextBtnEl.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (typeof this.onNextSector === "function") {
+            this.onNextSector();
+          }
         });
       }
     }
@@ -318,6 +330,17 @@
       }
     }
 
+    setSector(sector) {
+      this.sector = sector;
+      this.timeLimit = sector === 2 ? 50 : 45;
+      if (this.labelEl) {
+        this.labelEl.textContent =
+          sector === 2
+            ? "OBJ 02 · SPLIT-LANE CAPTURE"
+            : "OBJ 01 · CAPTURE SILHOUETTE";
+      }
+    }
+
     _syncNoticeUI() {
       if (!this.noticeEl) return;
       const visible = this.status !== "active";
@@ -325,9 +348,15 @@
       this.noticeEl.classList.toggle("is-success", this.status === "success");
       this.noticeEl.classList.toggle("is-timeout", this.status === "timeout");
 
+      const code = this.sector === 2 ? "02" : "01";
+      if (this.nextBtnEl) {
+        const showNext = this.status === "success" && this.sector === 1;
+        this.nextBtnEl.classList.toggle("is-hidden", !showNext);
+      }
+
       if (this.status === "success") {
         if (this.noticeTitleEl) this.noticeTitleEl.textContent = "SILHOUETTE CAPTURED";
-        if (this.noticeSubEl) this.noticeSubEl.textContent = "OBJECTIVE 01 COMPLETE";
+        if (this.noticeSubEl) this.noticeSubEl.textContent = `OBJECTIVE ${code} COMPLETE`;
         if (this.noticeStatsEl) {
           this.noticeStatsEl.textContent = `TIME ${this.elapsed.toFixed(1)}s · ${this.timeRemaining.toFixed(1)}s LEFT`;
         }

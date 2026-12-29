@@ -39,7 +39,7 @@
       this.minOrbSpeed = 120;
     }
 
-    resize(width, height, layout) {
+    resize(width, height, layout, sector = 1) {
       const ceilingY = layout ? layout.ceilingY : 76;
       const cx = layout ? layout.cx : width * 0.5;
       const cy = layout ? layout.cy : height * 0.45;
@@ -57,89 +57,217 @@
       const cornerX = clamp((b.maxX - b.minX) * 0.145, 74, 185);
       const cornerY = clamp((b.maxY - b.minY) * 0.19, 68, 138);
 
-      const walls = [
-        // Upper-left angled deflector (/)
-        {
-          x1: b.minX + 12,
-          y1: b.minY + cornerY,
-          x2: b.minX + cornerX,
-          y2: b.minY + 12,
-          radius: 8,
-          restitution: 1.06,
-          color: "amber",
-          hitFlash: 0,
-          recoil: 0,
-        },
-        // Upper-right angled deflector (\)
-        {
-          x1: b.maxX - cornerX,
-          y1: b.minY + 12,
-          x2: b.maxX - 12,
-          y2: b.minY + cornerY,
-          radius: 8,
-          restitution: 1.06,
-          color: "amber",
-          hitFlash: 0,
-          recoil: 0,
-        },
-        // Lower-left angled deflector (\)
-        {
-          x1: b.minX + 12,
-          y1: b.maxY - cornerY * 1.08,
-          x2: b.minX + cornerX * 1.15,
-          y2: b.maxY - 14,
-          radius: 8,
-          restitution: 1.08,
-          color: "cyan",
-          hitFlash: 0,
-          recoil: 0,
-        },
-        // Lower-right angled deflector (/)
-        {
-          x1: b.maxX - cornerX * 1.15,
-          y1: b.maxY - 14,
-          x2: b.maxX - 12,
-          y2: b.maxY - cornerY * 1.08,
-          radius: 8,
-          restitution: 1.08,
-          color: "cyan",
-          hitFlash: 0,
-          recoil: 0,
-        },
-      ];
+      const walls = [];
 
-      // Add 2 angled mid-chamber tungsten kicker rails on wider viewports
-      if (!compact) {
-        const kickerOffset = clamp(outerR * 1.56, 220, width * 0.34);
-        const kickerH = clamp((b.maxY - b.minY) * 0.17, 72, 118);
-        const leftX = Math.max(b.minX + 90, cx - kickerOffset);
-        const rightX = Math.min(b.maxX - 90, cx + kickerOffset);
-        const midY = clamp(cy + outerR * 0.36, b.minY + 160, b.maxY - 160);
+      if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
+        // Chamber 02: Split-Lane Containment Array deflector layout
+        const gapHalfH = layout.gapHalfH || 78;
+        const lp = layout.leftPierX;
+        const rp = layout.rightPierX;
+        const floorY = layout.floorY || b.maxY;
 
+        // Steep outer corner deflectors framing both outer lanes
         walls.push(
           {
-            x1: leftX - 16,
-            y1: midY - kickerH * 0.45,
-            x2: leftX + 24,
-            y2: midY + kickerH * 0.55,
+            x1: b.minX + 10,
+            y1: b.minY + cornerY * 0.85,
+            x2: b.minX + cornerX * 0.82,
+            y2: b.minY + 10,
             radius: 7.5,
-            restitution: 1.14,
+            restitution: 1.08,
+            color: "cyan",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: b.maxX - cornerX * 0.82,
+            y1: b.minY + 10,
+            x2: b.maxX - 10,
+            y2: b.minY + cornerY * 0.85,
+            radius: 7.5,
+            restitution: 1.08,
             color: "amber",
             hitFlash: 0,
             recoil: 0,
           },
           {
-            x1: rightX + 16,
-            y1: midY - kickerH * 0.45,
-            x2: rightX - 24,
-            y2: midY + kickerH * 0.55,
+            x1: b.minX + 10,
+            y1: b.maxY - cornerY * 0.85,
+            x2: b.minX + cornerX * 0.9,
+            y2: b.maxY - 12,
             radius: 7.5,
-            restitution: 1.14,
+            restitution: 1.1,
             color: "amber",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: b.maxX - cornerX * 0.9,
+            y1: b.maxY - 12,
+            x2: b.maxX - 10,
+            y2: b.maxY - cornerY * 0.85,
+            radius: 7.5,
+            restitution: 1.1,
+            color: "cyan",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          // Left split-lane vertical divider piers (upper & lower, leaving open center archway!)
+          {
+            x1: lp,
+            y1: b.minY + 18,
+            x2: lp,
+            y2: Math.max(b.minY + 56, cy - gapHalfH - 12),
+            radius: 9,
+            restitution: 1.05,
+            color: "amber",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: lp,
+            y1: Math.min(floorY - 40, cy + gapHalfH + 12),
+            x2: lp,
+            y2: floorY - 10,
+            radius: 9,
+            restitution: 1.05,
+            color: "amber",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          // Right split-lane vertical divider piers (upper & lower)
+          {
+            x1: rp,
+            y1: b.minY + 18,
+            x2: rp,
+            y2: Math.max(b.minY + 56, cy - gapHalfH - 12),
+            radius: 9,
+            restitution: 1.05,
+            color: "cyan",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: rp,
+            y1: Math.min(floorY - 40, cy + gapHalfH + 12),
+            x2: rp,
+            y2: floorY - 10,
+            radius: 9,
+            restitution: 1.05,
+            color: "cyan",
             hitFlash: 0,
             recoil: 0,
           }
         );
+
+        // Angled top crossover chevron kickers guiding orbs between lanes
+        if (!compact) {
+          walls.push(
+            {
+              x1: cx - 72,
+              y1: b.minY + 26,
+              x2: cx - 18,
+              y2: b.minY + 62,
+              radius: 7,
+              restitution: 1.15,
+              color: "cyan",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: cx + 72,
+              y1: b.minY + 26,
+              x2: cx + 18,
+              y2: b.minY + 62,
+              radius: 7,
+              restitution: 1.15,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            }
+          );
+        }
+      } else {
+        // Chamber 01: Classic Vacuum Tube Bay deflectors
+        walls.push(
+          {
+            x1: b.minX + 12,
+            y1: b.minY + cornerY,
+            x2: b.minX + cornerX,
+            y2: b.minY + 12,
+            radius: 8,
+            restitution: 1.06,
+            color: "amber",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: b.maxX - cornerX,
+            y1: b.minY + 12,
+            x2: b.maxX - 12,
+            y2: b.minY + cornerY,
+            radius: 8,
+            restitution: 1.06,
+            color: "amber",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: b.minX + 12,
+            y1: b.maxY - cornerY * 1.08,
+            x2: b.minX + cornerX * 1.15,
+            y2: b.maxY - 14,
+            radius: 8,
+            restitution: 1.08,
+            color: "cyan",
+            hitFlash: 0,
+            recoil: 0,
+          },
+          {
+            x1: b.maxX - cornerX * 1.15,
+            y1: b.maxY - 14,
+            x2: b.maxX - 12,
+            y2: b.maxY - cornerY * 1.08,
+            radius: 8,
+            restitution: 1.08,
+            color: "cyan",
+            hitFlash: 0,
+            recoil: 0,
+          }
+        );
+
+        if (!compact) {
+          const kickerOffset = clamp(outerR * 1.56, 220, width * 0.34);
+          const kickerH = clamp((b.maxY - b.minY) * 0.17, 72, 118);
+          const leftX = Math.max(b.minX + 90, cx - kickerOffset);
+          const rightX = Math.min(b.maxX - 90, cx + kickerOffset);
+          const midY = clamp(cy + outerR * 0.36, b.minY + 160, b.maxY - 160);
+
+          walls.push(
+            {
+              x1: leftX - 16,
+              y1: midY - kickerH * 0.45,
+              x2: leftX + 24,
+              y2: midY + kickerH * 0.55,
+              radius: 7.5,
+              restitution: 1.14,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: rightX + 16,
+              y1: midY - kickerH * 0.45,
+              x2: rightX - 24,
+              y2: midY + kickerH * 0.55,
+              radius: 7.5,
+              restitution: 1.14,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            }
+          );
+        }
       }
 
       // Precompute outward unit normals for crisp drawing & fallback collision resolution

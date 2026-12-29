@@ -26,6 +26,69 @@ body {
   height: 100vh;
 }
 
+/* Top-left compact Chamber Switcher */
+.sector-switcher {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  z-index: 13;
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 999px;
+  background: rgba(7, 10, 16, 0.8);
+  border: 1px solid rgba(255, 182, 84, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sector-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: transparent;
+  color: rgba(205, 220, 236, 0.56);
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.sector-btn.is-active {
+  background: rgba(255, 174, 68, 0.22);
+  color: #ffe29a;
+  box-shadow: inset 0 0 8px rgba(255, 174, 68, 0.28);
+}
+
+.sector-btn[data-sector="2"].is-active {
+  background: rgba(99, 226, 232, 0.22);
+  color: #bff8fc;
+  box-shadow: inset 0 0 8px rgba(99, 226, 232, 0.32);
+}
+
+.objective-notice__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.objective-notice__btn--amber {
+  border-color: rgba(255, 186, 82, 0.72);
+  background: rgba(46, 30, 12, 0.82);
+  color: #ffe6b2;
+}
+
+.objective-notice__btn--amber:hover {
+  background: rgba(78, 48, 16, 0.9);
+  box-shadow: 0 0 18px rgba(255, 174, 68, 0.42);
+}
+
+.objective-notice__btn--amber.is-hidden {
+  display: none;
+}
+
 /* Top Objective HUD Bar */
 .objective-hud {
   position: fixed;
@@ -511,6 +574,14 @@ body.touch-active .touch-controls {
   position: relative;
   z-index: 1;
   pointer-events: none;
+}
+
+/* Prevent sector pill and objective HUD from overlapping on narrow phones */
+@media (max-width: 640px) {
+  .objective-hud {
+    top: max(50px, calc(env(safe-area-inset-top) + 40px));
+    min-width: min(310px, calc(100vw - 28px));
+  }
 }
 
 /* Compact adjustments for short landscape mobile viewports */

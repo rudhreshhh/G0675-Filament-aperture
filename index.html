@@ -9,10 +9,16 @@
 <body>
   <canvas id="gameCanvas" aria-label="Filament Aperture Game Canvas"></canvas>
 
+  <!-- Sector Switcher Pill -->
+  <div id="sectorSwitcher" class="sector-switcher" role="group" aria-label="Laboratory chamber selector">
+    <button id="sectorBtn1" class="sector-btn is-active" type="button" data-sector="1">01</button>
+    <button id="sectorBtn2" class="sector-btn" type="button" data-sector="2">02</button>
+  </div>
+
   <!-- Objective 01 HUD: Silhouette Capture Progress & Countdown Timer -->
   <div id="objectiveHud" class="objective-hud" aria-live="polite">
     <div class="objective-hud__row">
-      <span class="objective-hud__label">OBJ 01 · CAPTURE SILHOUETTE</span>
+      <span id="objectiveLabel" class="objective-hud__label">OBJ 01 · CAPTURE SILHOUETTE</span>
       <span id="objectiveTimer" class="objective-hud__timer">45.0s</span>
     </div>
     <div class="objective-hud__bar-wrap">
@@ -29,7 +35,10 @@
       <div id="objectiveNoticeSub" class="objective-notice__sub">OBJECTIVE 01 COMPLETE</div>
       <h2 id="objectiveNoticeTitle" class="objective-notice__title">SILHOUETTE CAPTURED</h2>
       <div id="objectiveNoticeStats" class="objective-notice__stats">TIME 0.0s</div>
-      <button id="objectiveRetryBtn" class="objective-notice__btn" type="button">REPLAY</button>
+      <div class="objective-notice__actions">
+        <button id="objectiveRetryBtn" class="objective-notice__btn" type="button">REPLAY</button>
+        <button id="objectiveNextBtn" class="objective-notice__btn objective-notice__btn--amber" type="button">SECTOR 02</button>
+      </div>
     </div>
   </div>
 
@@ -75,6 +84,7 @@
   </div>
 
   <script src="background.js" defer></script>
+  <script src="sector2.js" defer></script>
   <script src="aperture.js" defer></script>
   <script src="physics.js" defer></script>
   <script src="objective.js" defer></script>
