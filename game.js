@@ -6,6 +6,7 @@ const ctx = canvas.getContext("2d");
 const backgrounds = {
   1: new window.LabBackground(),
   2: new window.SplitLaneBackground(),
+  3: new window.NexusBackground(),
 };
 
 let currentSector = 1;
@@ -19,11 +20,12 @@ const player = new window.Player();
 
 const objective = new window.CaptureObjective({
   timeLimit: 32,
-  onNextSector: () => switchSector(2),
+  onNextSector: () => switchSector(currentSector === 1 ? 2 : 3),
 });
 
 const sectorBtn1 = document.getElementById("sectorBtn1");
 const sectorBtn2 = document.getElementById("sectorBtn2");
+const sectorBtn3 = document.getElementById("sectorBtn3");
 const aperturePillA = document.getElementById("aperturePillA");
 const aperturePillB = document.getElementById("aperturePillB");
 const apertureStateA = document.getElementById("apertureStateA");
@@ -90,6 +92,7 @@ function getPlayBounds() {
 function updateSectorButtons() {
   if (sectorBtn1) sectorBtn1.classList.toggle("is-active", currentSector === 1);
   if (sectorBtn2) sectorBtn2.classList.toggle("is-active", currentSector === 2);
+  if (sectorBtn3) sectorBtn3.classList.toggle("is-active", currentSector === 3);
 }
 
 function syncApertureStatusHUD() {
@@ -363,6 +366,12 @@ function init() {
       switchSector(2);
     });
   }
+  if (sectorBtn3) {
+    sectorBtn3.addEventListener("click", (event) => {
+      event.stopPropagation();
+      switchSector(3);
+    });
+  }
   if (aperturePillA) {
     aperturePillA.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -383,6 +392,8 @@ function init() {
       switchSector(1);
     } else if (event.code === "Digit2") {
       switchSector(2);
+    } else if (event.code === "Digit3") {
+      switchSector(3);
     }
   });
 

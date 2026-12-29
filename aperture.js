@@ -33,7 +33,11 @@
     constructor(config = {}) {
       this.id = config.id || "A";
       this.label = config.label || `APERTURE ${this.id}`;
-      this.accent = config.accent || "amber"; // "cyan" | "amber"
+      this.accent = config.accent || "amber"; // "cyan" | "amber" | "violet"
+      this.pattern = config.pattern || "manual"; // "manual" | "pulse" | "sweep"
+      this.patternTimer = config.phaseOffset || 0;
+      this.sweepBaseAngle = config.sweepBaseAngle || 0;
+      this.sweepSpan = config.sweepSpan || 1.05;
       this.cx = 0;
       this.cy = 0;
       this.outerR = 110;
@@ -215,6 +219,23 @@
 
     update(dt, elapsed, playerPos, aimTarget) {
       this.hintPulse += dt;
+      this.patternTimer += dt;
+
+      // Apply autonomous activation patterns when not in manual-only mode
+      if (this.pattern === "pulse") {
+        // Rhythmic 4.2s duty cycle: 2.3s ON, 1.9s OFF
+        const cycle = this.patternTimer % 4.2;
+        const shouldBeOn = cycle < 2.3;
+        if (shouldBeOn !== this.active) {
+          this.active = shouldBeOn;
+          this.pulse(shouldBeOn ? 0.85 : 0.3);
+          this.spawnShockwave(this.accent === "cyan" ? "cyan" : "amber", 2.0);
+        }
+      } else if (this.pattern === "sweep") {
+        if (!this.active) this.active = true;
+        this.targetBeamAngle =
+          this.sweepBaseAngle + Math.sin(elapsed * 0.95) * this.sweepSpan;
+      }
 
       // Track whether player silhouette is within activation proximity
       let proximityBoost = 0;
@@ -1000,7 +1021,8 @@
             ? "rgba(140, 244, 250, 0.88)"
             : `rgba(255, 184, 88, ${clamp(0.55 * heat, 0.38, 0.78)})`;
       ctx.font = "10px ui-monospace, monospace";
-      ctx.fillText(`${statusText} · ${String(pct).padStart(2, "0")}% · ${locked}/${total}`, 0, outerR + 25);
+      const pat = this.pattern.toUpperCase();
+      ctx.fillText(`${pat} · ${statusText} · ${String(pct).padStart(2, "0")}%`, 0, outerR + 25);
       ctx.restore();
     }
   }
@@ -1012,9 +1034,17 @@
   class DualApertureSystem {
     constructor() {
       this.apertures = [
-        new TungstenAperture({ id: "A", label: "APERTURE A // ALPHA", accent: "cyan" }),
-        new TungstenAperture({ id: "B", label: "APERTURE B // BETA", accent: "amber" }),
+        new TungstenAperture({ id: "A", label: "APERTURE A // ALPHA", accent: "cyan", pattern: "manual" }),
+        new TungstenAperture({ id: "B", label: "APERTURE B // BETA", accent: "amber", pattern: "pulse", phaseOffset: 0.8 }),
       ];
+      this.sector3Third = new TungstenAperture({
+        id: "C",
+        label: "APERTURE C // GAMMA",
+        accent: "amber",
+        pattern: "sweep",
+        sweepBaseAngle: Math.PI * 0.5,
+        sweepSpan: 1.15,
+      });
       this.selectedIndex = 0;
     }
 
@@ -1025,18 +1055,38 @@
       const floorY = layout ? layout.floorY : viewH * 0.8;
       const chamberH = Math.max(220, floorY - ceilingY);
 
+      if (sector === 3) {
+        // Sector 03: 3 aperture mechanisms with distinct patterns (MANUAL, PULSE, SWEEP)
+        const outerR = clamp(Math.min(viewW * 0.1, chamberH * 0.22), 52, 92);
+        const innerR = outerR * 0.72;
+        const sep = clamp(viewW * 0.24, outerR * 1.5, 290);
+        this.apertures = [
+          this.apertures[0],
+          this.apertures[1],
+          this.sector3Third,
+        ];
+        this.apertures[0].resize(cx - sep, cy, outerR, innerR, viewW, viewH);
+        this.apertures[1].resize(cx + sep, cy, outerR, innerR, viewW, viewH);
+        this.apertures[2].resize(cx, ceilingY + chamberH * 0.26, outerR * 0.92, innerR * 0.92, viewW, viewH);
+        if (this.selectedIndex >= this.apertures.length) this.selectedIndex = 0;
+        return;
+      }
+
+      if (this.apertures.length > 2) {
+        this.apertures = [this.apertures[0], this.apertures[1]];
+        if (this.selectedIndex >= 2) this.selectedIndex = 0;
+      }
+
       let ax;
       let bx;
       let outerR;
 
       if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
-        // Place Aperture A in Left Lane and Aperture B in Right Lane
         ax = layout.leftPierX * 0.52;
         bx = layout.rightPierX + (viewW - layout.rightPierX) * 0.48;
         const laneHalf = Math.max(52, Math.min(ax - 18, layout.leftPierX - ax - 20));
         outerR = clamp(Math.min(laneHalf * 0.82, chamberH * 0.25), 54, 106);
       } else {
-        // Sector 01: Twin symmetrical apertures flanking chamber center
         outerR = clamp(Math.min(viewW * 0.125, chamberH * 0.28), 64, 118);
         const sep = clamp(viewW * 0.185, outerR * 1.32, 245);
         ax = cx - sep;
