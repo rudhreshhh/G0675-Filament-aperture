@@ -276,18 +276,25 @@
         const distToPlayer = Math.hypot(t.x - playerCenterX, t.y - playerCenterY);
         t.capturingByPlayer = distToPlayer <= t.captureRadius;
 
-        // Focused aperture light beam check
+        // Focused aperture light beam check (supports DualApertureSystem or single aperture)
         t.capturingByBeam = false;
-        if (aperture && aperture.isActive()) {
-          const dx = t.x - aperture.cx;
-          const dy = t.y - aperture.cy;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 18) {
-            const ang = Math.atan2(dy, dx);
-            let diff = ((ang - aperture.beamAngle + Math.PI) % (Math.PI * 2)) - Math.PI;
-            if (diff < -Math.PI) diff += Math.PI * 2;
-            if (Math.abs(diff) <= aperture.getBeamHalfAngle() * 1.05) {
-              t.capturingByBeam = true;
+        t.litByAperture = null;
+        if (aperture) {
+          const list = aperture.apertures ? aperture.apertures : [aperture];
+          for (const ap of list) {
+            if (!ap.isActive()) continue;
+            const dx = t.x - ap.cx;
+            const dy = t.y - ap.cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 18) {
+              const ang = Math.atan2(dy, dx);
+              let diff = ((ang - ap.beamAngle + Math.PI) % (Math.PI * 2)) - Math.PI;
+              if (diff < -Math.PI) diff += Math.PI * 2;
+              if (Math.abs(diff) <= ap.getBeamHalfAngle() * 1.05) {
+                t.capturingByBeam = true;
+                t.litByAperture = ap;
+                break;
+              }
             }
           }
         }
@@ -357,9 +364,10 @@
         // Advance or gently decay target capture progress
         let chargeRate = 0;
         if (t.capturingByPlayer) chargeRate += 0.52;
-        if (t.capturingByBeam) {
-          const focusBonus = aperture ? 1.38 - aperture.getFocus() * 0.55 : 1;
-          chargeRate += 0.56 * focusBonus;
+        if (t.capturingByBeam && t.litByAperture) {
+          const focusBonus = 1.38 - t.litByAperture.getFocus() * 0.55;
+          const affinityBonus = t.litByAperture.accent === t.color ? 1.35 : 1.0;
+          chargeRate += 0.56 * focusBonus * affinityBonus;
         }
 
         if (chargeRate > 0) {
@@ -578,7 +586,7 @@
         ctx.restore();
       }
 
-      if (t.capturingByBeam && aperture) {
+      if (t.capturingByBeam && t.litByAperture) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.strokeStyle = isAmber
@@ -588,7 +596,7 @@
         ctx.setLineDash([5, 7]);
         ctx.lineDashOffset = -t.phase * 64;
         ctx.beginPath();
-        ctx.moveTo(aperture.cx, aperture.cy);
+        ctx.moveTo(t.litByAperture.cx, t.litByAperture.cy);
         ctx.lineTo(t.x, t.y);
         ctx.stroke();
         ctx.restore();

@@ -11,7 +11,7 @@ const backgrounds = {
 let currentSector = 1;
 let activeBg = backgrounds[1];
 
-const aperture = new window.TungstenAperture();
+const aperture = new window.DualApertureSystem();
 const physics = new window.BumperPhysics();
 const player = new window.Player();
 
@@ -22,6 +22,10 @@ const objective = new window.CaptureObjective({
 
 const sectorBtn1 = document.getElementById("sectorBtn1");
 const sectorBtn2 = document.getElementById("sectorBtn2");
+const aperturePillA = document.getElementById("aperturePillA");
+const aperturePillB = document.getElementById("aperturePillB");
+const apertureStateA = document.getElementById("apertureStateA");
+const apertureStateB = document.getElementById("apertureStateB");
 
 const controls = new window.InputControls(canvas, {
   onDash: () => {
@@ -30,7 +34,10 @@ const controls = new window.InputControls(canvas, {
   },
   onToggleAperture: (forceAllow) => {
     const center = { x: player.x, y: player.y - player.bodyHeight * 0.45 };
-    aperture.toggleActivation(center, forceAllow ? !aperture.isActive() : undefined);
+    aperture.toggleNearestOrSelected(center, forceAllow);
+  },
+  onCycleAperture: () => {
+    aperture.cycleSelected();
   },
   onAdjustFocus: (delta) => {
     if (aperture.isActive()) {
@@ -44,9 +51,7 @@ const controls = new window.InputControls(canvas, {
     physics.spawnRandomOrb(player.x, player.y - player.bodyHeight * 0.45);
   },
   onCanvasClick: (x, y) => {
-    if (aperture.isPointInsideHousing(x, y)) {
-      aperture.toggleActivation(null, !aperture.isActive());
-    }
+    aperture.handleClick(x, y);
   },
 });
 
@@ -81,6 +86,23 @@ function updateSectorButtons() {
   if (sectorBtn2) sectorBtn2.classList.toggle("is-active", currentSector === 2);
 }
 
+function syncApertureStatusHUD() {
+  const pairs = [
+    { unit: aperture.apertures[0], pill: aperturePillA, stateEl: apertureStateA, idx: 0 },
+    { unit: aperture.apertures[1], pill: aperturePillB, stateEl: apertureStateB, idx: 1 },
+  ];
+  for (const item of pairs) {
+    if (!item.unit || !item.pill) continue;
+    const status = item.unit.getActivationStatus();
+    item.pill.classList.toggle("is-active", item.unit.isActive());
+    item.pill.classList.toggle("is-ready", !item.unit.isActive() && item.unit.isPlayerInRange());
+    item.pill.classList.toggle("is-selected", aperture.selectedIndex === item.idx);
+    if (item.stateEl) {
+      item.stateEl.textContent = status;
+    }
+  }
+}
+
 function switchSector(sector) {
   if (!backgrounds[sector] || sector === currentSector) return;
   currentSector = sector;
@@ -88,15 +110,13 @@ function switchSector(sector) {
   updateSectorButtons();
 
   activeBg.resize(state.width, state.height, state.dpr);
-  const { cx, cy, apertureOuterR, apertureInnerR } = activeBg.layout;
-  aperture.resize(cx, cy, apertureOuterR, apertureInnerR, state.width, state.height);
-  aperture.toggleActivation(null, false);
-  aperture.spawnShockwave(sector === 2 ? "cyan" : "amber", 2.8);
+  aperture.resize(activeBg.layout, currentSector, state.width, state.height);
+  aperture.deactivateAll();
+  aperture.spawnShockwave(sector === 2 ? "cyan" : "amber", 2.6);
 
   physics.orbs = [];
   physics.resize(state.width, state.height, activeBg.layout, currentSector);
 
-  // Place player safely in an open lane inside the newly selected chamber
   const bounds = getPlayBounds();
   const startY = Math.min(bounds.maxY - 24, activeBg.layout.floorY + 34);
   player.setPosition(state.width * 0.5, startY);
@@ -119,8 +139,7 @@ function resizeCanvas() {
   ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
   activeBg.resize(state.width, state.height, state.dpr);
-  const { cx, cy, apertureOuterR, apertureInnerR } = activeBg.layout;
-  aperture.resize(cx, cy, apertureOuterR, apertureInnerR, state.width, state.height);
+  aperture.resize(activeBg.layout, currentSector, state.width, state.height);
   physics.resize(state.width, state.height, activeBg.layout, currentSector);
   objective.resize(state.width, state.height, activeBg.layout);
 
@@ -152,7 +171,7 @@ function update(dt) {
   // Resolve player collisions against angled bumper walls & split-lane divider piers
   physics.resolvePlayerCollisions(player);
 
-  // Apply keyboard focus adjustments (Q / F or [ / ]) when aperture is active
+  // Apply keyboard focus adjustments (Q / F or [ / ]) when selected aperture is active
   if (aperture.isActive()) {
     const focusDelta = controls.getFocusDelta(dt);
     if (focusDelta !== 0) {
@@ -160,23 +179,26 @@ function update(dt) {
     }
   }
 
-  // Sync mobile dash cooldown ring & contextual aperture UI
-  controls.updateDashCooldown(player.dashCooldownTimer, player.dashCooldown);
-  controls.updateApertureUI(
-    aperture.isActive(),
-    aperture.isPlayerInRange(),
-    aperture.getFocus()
-  );
-
-  // Update animated circular tungsten iris aperture & focused beam
+  // Update dual independent target apertures & focused beams
   const updatedCenter = { x: player.x, y: player.y - player.bodyHeight * 0.45 };
   const aimTarget = controls.getAimTarget(updatedCenter.x, updatedCenter.y);
   aperture.update(dt, state.elapsed, updatedCenter, aimTarget);
 
+  // Sync mobile dash cooldown ring, contextual iris button, and independent status HUD
+  const selectedUnit = aperture.getSelected();
+  controls.updateDashCooldown(player.dashCooldownTimer, player.dashCooldown);
+  controls.updateApertureUI(
+    selectedUnit.isActive(),
+    selectedUnit.isPlayerInRange(),
+    selectedUnit.getFocus(),
+    selectedUnit.id
+  );
+  syncApertureStatusHUD();
+
   // Step angled bumper rebound physics for orbs & sparks
   physics.update(dt, player, aperture);
 
-  // Step silhouette capture objective & countdown timer
+  // Step dual silhouette capture objective & countdown timer
   objective.update(dt, player, aperture, physics);
 
   // Subtle camera parallax responding to player position
@@ -203,8 +225,8 @@ function renderControlHint() {
 
   const { width, height } = state;
   const hint = aperture.isActive()
-    ? "AIM MOUSE · Q/F FOCUS · 1/2 CHAMBER · R REPLAY · E CLOSE"
-    : "WASD / ARROWS · SHIFT DASH · E APERTURE · 1/2 CHAMBER · R REPLAY";
+    ? "AIM MOUSE · Q/F FOCUS · TAB SWITCH IRIS · E / CLICK TOGGLE · R REPLAY"
+    : "WASD / ARROWS · SHIFT DASH · E OR CLICK IRIS A/B · 1/2 CHAMBER";
 
   ctx.save();
   ctx.font = "11px ui-monospace, monospace";
@@ -259,6 +281,18 @@ function init() {
     sectorBtn2.addEventListener("click", (event) => {
       event.stopPropagation();
       switchSector(2);
+    });
+  }
+  if (aperturePillA) {
+    aperturePillA.addEventListener("click", (event) => {
+      event.stopPropagation();
+      aperture.toggleByIndex(0);
+    });
+  }
+  if (aperturePillB) {
+    aperturePillB.addEventListener("click", (event) => {
+      event.stopPropagation();
+      aperture.toggleByIndex(1);
     });
   }
 

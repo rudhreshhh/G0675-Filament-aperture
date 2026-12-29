@@ -15,6 +15,20 @@
     <button id="sectorBtn2" class="sector-btn" type="button" data-sector="2">02</button>
   </div>
 
+  <!-- Independent Dual Aperture Activation Status HUD -->
+  <div id="apertureStatusBar" class="aperture-status-bar" role="group" aria-label="Dual aperture activation status">
+    <button id="aperturePillA" class="aperture-pill aperture-pill--cyan" type="button" aria-label="Toggle Aperture A">
+      <span class="aperture-pill__dot" aria-hidden="true"></span>
+      <span class="aperture-pill__name">IRIS A</span>
+      <span id="apertureStateA" class="aperture-pill__state">STANDBY</span>
+    </button>
+    <button id="aperturePillB" class="aperture-pill aperture-pill--amber" type="button" aria-label="Toggle Aperture B">
+      <span class="aperture-pill__dot" aria-hidden="true"></span>
+      <span class="aperture-pill__name">IRIS B</span>
+      <span id="apertureStateB" class="aperture-pill__state">STANDBY</span>
+    </button>
+  </div>
+
   <!-- Objective 01 HUD: Silhouette Capture Progress & Countdown Timer -->
   <div id="objectiveHud" class="objective-hud" aria-live="polite">
     <div class="objective-hud__row">

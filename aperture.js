@@ -30,11 +30,14 @@
   }
 
   class TungstenAperture {
-    constructor() {
+    constructor(config = {}) {
+      this.id = config.id || "A";
+      this.label = config.label || `APERTURE ${this.id}`;
+      this.accent = config.accent || "amber"; // "cyan" | "amber"
       this.cx = 0;
       this.cy = 0;
-      this.outerR = 160;
-      this.innerR = 115;
+      this.outerR = 110;
+      this.innerR = 78;
       this.viewW = 1280;
       this.viewH = 720;
 
@@ -88,14 +91,14 @@
 
     _layoutNodes() {
       const { cx, cy, outerR, viewW, viewH } = this;
-      const distX = Math.min(viewW * 0.30, outerR * 2.15);
-      const upperY = Math.max(108, cy - outerR * 0.72);
-      const lowerY = Math.min(viewH - 54, cy + outerR + 78);
+      const distX = Math.min(viewW * 0.16, outerR * 1.48);
+      const upperY = Math.max(96, cy - outerR * 1.05);
+      const lowerY = Math.min(viewH - 48, cy + outerR * 1.15);
 
       const coords = [
-        { x: Math.max(76, cx - distX), y: upperY, label: "P-01" },
-        { x: Math.min(viewW - 76, cx + distX), y: upperY, label: "P-02" },
-        { x: cx, y: lowerY, label: "P-03" },
+        { x: clamp(cx - distX, 54, viewW - 54), y: upperY, label: `${this.id}-1` },
+        { x: clamp(cx + distX, 54, viewW - 54), y: upperY, label: `${this.id}-2` },
+        { x: clamp(cx, 54, viewW - 54), y: lowerY, label: `${this.id}-3` },
       ];
 
       if (this.nodes.length !== coords.length) {
@@ -122,6 +125,13 @@
 
     isActive() {
       return this.active;
+    }
+
+    getActivationStatus() {
+      if (this.resonant) return "RESONANT";
+      if (this.active) return "ACTIVE";
+      if (this.playerInRange) return "READY";
+      return "STANDBY";
     }
 
     isPlayerInRange() {
@@ -351,6 +361,9 @@
       // 1. Warm volumetric tungsten light spill bleeding onto surrounding housing
       this._renderOuterSpill(ctx, outerR, innerR, openAmount, heat);
 
+      // 1b. Self-contained machined titanium housing ring
+      this._renderHousingBezel(ctx, outerR, innerR);
+
       // 2. Clipped interior assembly (tungsten furnace core + overlapping animated iris blades)
       ctx.save();
       ctx.beginPath();
@@ -498,6 +511,36 @@
       }
 
       ctx.restore();
+    }
+
+    _renderHousingBezel(ctx, outerR, innerR) {
+      const ringGrad = ctx.createLinearGradient(-outerR, -outerR, outerR, outerR);
+      ringGrad.addColorStop(0, "#384556");
+      ringGrad.addColorStop(0.28, "#1b222c");
+      ringGrad.addColorStop(0.55, "#2b3646");
+      ringGrad.addColorStop(0.82, "#12171f");
+      ringGrad.addColorStop(1, "#303b4a");
+
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
+      ctx.fillStyle = ringGrad;
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle =
+        this.accent === "cyan"
+          ? "rgba(99, 226, 232, 0.36)"
+          : "rgba(215, 138, 56, 0.38)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR - 4, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     _renderOuterSpill(ctx, outerR, innerR, openAmount, heat) {
@@ -929,34 +972,261 @@
       const pct = Math.round(openAmount * 100);
       const locked = this.getLockedCount();
       const total = this.nodes.length;
-      const modeText = this.resonant
-        ? "RESONANT"
-        : this.active
-          ? "FOCUSED"
-          : this.playerInRange
-            ? "PRESS E / CLICK"
-            : "STANDBY";
+      const statusText = this.getActivationStatus();
+      const isCyan = this.accent === "cyan";
 
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
 
       ctx.fillStyle = this.resonant
-        ? "rgba(176, 248, 255, 0.92)"
-        : "rgba(242, 232, 214, 0.78)";
-      ctx.font = "600 12px system-ui, -apple-system, sans-serif";
-      ctx.fillText("FILAMENT APERTURE", 0, outerR + 12);
+        ? "rgba(176, 248, 255, 0.94)"
+        : isCyan
+          ? "rgba(178, 242, 248, 0.86)"
+          : "rgba(246, 228, 198, 0.86)";
+      ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+      ctx.fillText(this.label, 0, outerR + 10);
 
       ctx.fillStyle = this.resonant
-        ? "rgba(110, 238, 246, 0.9)"
+        ? "rgba(110, 238, 246, 0.94)"
         : this.active
-          ? `rgba(255, 206, 112, ${clamp(0.75 * heat, 0.55, 0.98)})`
-          : `rgba(255, 184, 88, ${clamp(0.62 * heat, 0.4, 0.9)})`;
+          ? isCyan
+            ? `rgba(128, 244, 252, ${clamp(0.75 * heat, 0.6, 0.98)})`
+            : `rgba(255, 206, 112, ${clamp(0.75 * heat, 0.6, 0.98)})`
+          : this.playerInRange
+            ? "rgba(140, 244, 250, 0.88)"
+            : `rgba(255, 184, 88, ${clamp(0.55 * heat, 0.38, 0.78)})`;
       ctx.font = "10px ui-monospace, monospace";
-      ctx.fillText(`${modeText} · IRIS ${String(pct).padStart(2, "0")}% · LOCK ${locked}/${total}`, 0, outerR + 28);
+      ctx.fillText(`${statusText} · ${String(pct).padStart(2, "0")}% · ${locked}/${total}`, 0, outerR + 25);
       ctx.restore();
     }
   }
 
+  /**
+   * Coordinates two independent TungstenAperture units (Aperture A & Aperture B)
+   * with separate activation states, focus settings, and aim angles.
+   */
+  class DualApertureSystem {
+    constructor() {
+      this.apertures = [
+        new TungstenAperture({ id: "A", label: "APERTURE A // ALPHA", accent: "cyan" }),
+        new TungstenAperture({ id: "B", label: "APERTURE B // BETA", accent: "amber" }),
+      ];
+      this.selectedIndex = 0;
+    }
+
+    resize(layout, sector, viewW, viewH) {
+      const cx = layout ? layout.cx : viewW * 0.5;
+      const cy = layout ? layout.cy : viewH * 0.45;
+      const ceilingY = layout ? layout.ceilingY : 76;
+      const floorY = layout ? layout.floorY : viewH * 0.8;
+      const chamberH = Math.max(220, floorY - ceilingY);
+
+      let ax;
+      let bx;
+      let outerR;
+
+      if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
+        // Place Aperture A in Left Lane and Aperture B in Right Lane
+        ax = layout.leftPierX * 0.52;
+        bx = layout.rightPierX + (viewW - layout.rightPierX) * 0.48;
+        const laneHalf = Math.max(52, Math.min(ax - 18, layout.leftPierX - ax - 20));
+        outerR = clamp(Math.min(laneHalf * 0.82, chamberH * 0.25), 54, 106);
+      } else {
+        // Sector 01: Twin symmetrical apertures flanking chamber center
+        outerR = clamp(Math.min(viewW * 0.125, chamberH * 0.28), 64, 118);
+        const sep = clamp(viewW * 0.185, outerR * 1.32, 245);
+        ax = cx - sep;
+        bx = cx + sep;
+      }
+
+      const innerR = outerR * 0.72;
+      this.apertures[0].resize(ax, cy, outerR, innerR, viewW, viewH);
+      this.apertures[1].resize(bx, cy, outerR, innerR, viewW, viewH);
+    }
+
+    getSelected() {
+      return this.apertures[this.selectedIndex];
+    }
+
+    selectIndex(idx) {
+      if (idx >= 0 && idx < this.apertures.length) {
+        this.selectedIndex = idx;
+      }
+    }
+
+    cycleSelected() {
+      this.selectedIndex = (this.selectedIndex + 1) % this.apertures.length;
+      this.apertures[this.selectedIndex].pulse(0.35);
+      return this.selectedIndex;
+    }
+
+    getNearestIndex(pos) {
+      if (!pos) return this.selectedIndex;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < this.apertures.length; i++) {
+        const a = this.apertures[i];
+        const d = Math.hypot(pos.x - a.cx, pos.y - a.cy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    isActive() {
+      return this.apertures.some((a) => a.isActive());
+    }
+
+    isPlayerInRange() {
+      return this.apertures.some((a) => a.isPlayerInRange());
+    }
+
+    getFocus() {
+      return this.getSelected().getFocus();
+    }
+
+    adjustFocus(delta) {
+      const sel = this.getSelected();
+      if (sel.isActive()) {
+        sel.adjustFocus(delta);
+        return;
+      }
+      for (const a of this.apertures) {
+        if (a.isActive()) {
+          a.adjustFocus(delta);
+          return;
+        }
+      }
+    }
+
+    setFocus(value) {
+      const sel = this.getSelected();
+      if (sel.isActive()) {
+        sel.setFocus(value);
+        return;
+      }
+      for (const a of this.apertures) {
+        if (a.isActive()) {
+          a.setFocus(value);
+          return;
+        }
+      }
+    }
+
+    pulse(strength = 1) {
+      for (const a of this.apertures) {
+        a.pulse(strength * 0.7);
+      }
+    }
+
+    spawnShockwave(color = "amber", maxRadiusMult = 2.4) {
+      for (const a of this.apertures) {
+        a.spawnShockwave(color, maxRadiusMult);
+      }
+    }
+
+    deactivateAll() {
+      for (const a of this.apertures) {
+        a.toggleActivation(null, false);
+      }
+    }
+
+    toggleByIndex(idx, force) {
+      const target = this.apertures[idx];
+      if (!target) return false;
+      this.selectedIndex = idx;
+      return target.toggleActivation(null, typeof force === "boolean" ? force : !target.isActive());
+    }
+
+    toggleNearestOrSelected(playerPos, forceAllow) {
+      // Prefer any aperture the player is currently standing within range of
+      let targetIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < this.apertures.length; i++) {
+        const a = this.apertures[i];
+        if (a.isPlayerInRange()) {
+          const d = playerPos ? Math.hypot(playerPos.x - a.cx, playerPos.y - a.cy) : 0;
+          if (d < bestDist) {
+            bestDist = d;
+            targetIdx = i;
+          }
+        }
+      }
+
+      if (targetIdx === -1) {
+        if (!forceAllow) return false;
+        targetIdx = this.getNearestIndex(playerPos);
+      }
+
+      this.selectedIndex = targetIdx;
+      const target = this.apertures[targetIdx];
+      return target.toggleActivation(
+        playerPos,
+        forceAllow ? !target.isActive() : undefined
+      );
+    }
+
+    handleClick(x, y) {
+      for (let i = 0; i < this.apertures.length; i++) {
+        if (this.apertures[i].isPointInsideHousing(x, y)) {
+          this.selectedIndex = i;
+          this.apertures[i].toggleActivation(null, !this.apertures[i].isActive());
+          return true;
+        }
+      }
+      return false;
+    }
+
+    update(dt, elapsed, playerPos, aimTarget) {
+      // Auto-select whichever aperture the player steps right next to
+      for (let i = 0; i < this.apertures.length; i++) {
+        const a = this.apertures[i];
+        const dist = playerPos ? Math.hypot(playerPos.x - a.cx, playerPos.y - a.cy) : Infinity;
+        if (dist <= a.outerR * 1.35) {
+          this.selectedIndex = i;
+          break;
+        }
+      }
+
+      for (let i = 0; i < this.apertures.length; i++) {
+        // Only the selected active aperture follows live cursor aim; the other holds its beam angle
+        const aim = i === this.selectedIndex ? aimTarget : null;
+        this.apertures[i].update(dt, elapsed, playerPos, aim);
+      }
+    }
+
+    renderMechanism(ctx, elapsed) {
+      for (let i = 0; i < this.apertures.length; i++) {
+        const a = this.apertures[i];
+        a.renderMechanism(ctx, elapsed);
+
+        // Subtle bracket arc indicating which aperture is currently selected for focus/aim
+        if (i === this.selectedIndex && a.outerR > 0) {
+          ctx.save();
+          ctx.translate(a.cx, a.cy);
+          ctx.strokeStyle =
+            a.accent === "cyan"
+              ? "rgba(110, 238, 246, 0.42)"
+              : "rgba(255, 198, 96, 0.42)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, a.outerR + 6, -Math.PI * 0.65, -Math.PI * 0.35);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    renderLightBeam(ctx, elapsed) {
+      for (const a of this.apertures) {
+        a.renderLightBeam(ctx, elapsed);
+      }
+    }
+  }
+
   window.TungstenAperture = TungstenAperture;
+  window.DualApertureSystem = DualApertureSystem;
 })();

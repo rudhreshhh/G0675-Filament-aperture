@@ -26,6 +26,8 @@
         typeof callbacks.onCanvasClick === "function" ? callbacks.onCanvasClick : () => {};
       this.onSpawnOrb =
         typeof callbacks.onSpawnOrb === "function" ? callbacks.onSpawnOrb : () => {};
+      this.onCycleAperture =
+        typeof callbacks.onCycleAperture === "function" ? callbacks.onCycleAperture : () => {};
 
       // Keyboard state
       this.keys = new Set();
@@ -92,6 +94,7 @@
         "ArrowLeft",
         "ArrowRight",
         "Space",
+        "Tab",
       ]);
 
       window.addEventListener("keydown", (event) => {
@@ -117,6 +120,8 @@
             this.onToggleAperture(false);
           } else if (event.code === "KeyB") {
             this.onSpawnOrb();
+          } else if (event.code === "Tab") {
+            this.onCycleAperture();
           }
         }
       });
@@ -424,11 +429,12 @@
       this.dashRingEl.style.strokeDashoffset = `${offset.toFixed(2)}`;
     }
 
-    updateApertureUI(isActive, inRange, focusValue) {
+    updateApertureUI(isActive, inRange, focusValue, targetId = "") {
       if (this.activateBtnEl) {
         this.activateBtnEl.classList.toggle("is-active", isActive);
         this.activateBtnEl.classList.toggle("is-ready", !isActive && inRange);
-        this.activateBtnEl.textContent = isActive ? "CLOSE" : "IRIS";
+        const suffix = targetId ? ` ${targetId}` : "";
+        this.activateBtnEl.textContent = isActive ? `CLOSE${suffix}` : `IRIS${suffix}`;
       }
       if (this.focusBarEl) {
         this.focusBarEl.classList.toggle("is-visible", isActive);

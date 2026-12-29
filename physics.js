@@ -431,20 +431,30 @@
           orb.x += orb.vx * subDt;
           orb.y += orb.vy * subDt;
 
-          // Subtle boost when bathed inside active focused aperture light beam
-          if (aperture && aperture.isActive() && step === 0) {
-            const dx = orb.x - aperture.cx;
-            const dy = orb.y - aperture.cy;
-            const dist = Math.hypot(dx, dy);
-            if (dist > 16) {
-              const ang = Math.atan2(dy, dx);
-              let diff = ((ang - aperture.beamAngle + Math.PI) % (Math.PI * 2)) - Math.PI;
-              if (diff < -Math.PI) diff += Math.PI * 2;
-              if (Math.abs(diff) <= aperture.getBeamHalfAngle()) {
-                const push = 160 * (1.2 - aperture.getFocus() * 0.6) * dt;
-                orb.vx += Math.cos(ang) * push;
-                orb.vy += Math.sin(ang) * push;
-                orb.flash = Math.max(orb.flash, 0.35);
+          // Subtle boost when bathed inside any active focused aperture light beam
+          const activeList = aperture
+            ? aperture.apertures
+              ? aperture.apertures.filter((a) => a.isActive())
+              : aperture.isActive()
+                ? [aperture]
+                : []
+            : [];
+
+          if (step === 0 && activeList.length > 0) {
+            for (const ap of activeList) {
+              const dx = orb.x - ap.cx;
+              const dy = orb.y - ap.cy;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 16) {
+                const ang = Math.atan2(dy, dx);
+                let diff = ((ang - ap.beamAngle + Math.PI) % (Math.PI * 2)) - Math.PI;
+                if (diff < -Math.PI) diff += Math.PI * 2;
+                if (Math.abs(diff) <= ap.getBeamHalfAngle()) {
+                  const push = 160 * (1.2 - ap.getFocus() * 0.6) * dt;
+                  orb.vx += Math.cos(ang) * push;
+                  orb.vy += Math.sin(ang) * push;
+                  orb.flash = Math.max(orb.flash, 0.35);
+                }
               }
             }
           }
