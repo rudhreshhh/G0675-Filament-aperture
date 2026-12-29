@@ -67,9 +67,11 @@
       this.y = y;
       this.vx = 0;
       this.vy = 0;
-      for (const node of this.cloak) {
-        node.x = x;
-        node.y = y;
+      const anchorX = x - this.facingScale * 5;
+      const anchorY = y - this.bodyHeight * 0.62;
+      for (let i = 0; i < this.cloak.length; i++) {
+        this.cloak[i].x = anchorX - this.facingScale * i * 4;
+        this.cloak[i].y = anchorY + i * 6.5;
       }
     }
 
@@ -364,7 +366,7 @@
       });
       ctx.restore();
 
-      // Crisp incandescent core rim line pass
+      // Crisp incandescent core rim line pass (torso & head rim without filling limbs solid)
       this._drawFigureSilhouette(ctx, {
         x: this.x,
         y: this.y,
@@ -376,6 +378,7 @@
         fillColor: null,
         rimWidth: 1.05,
         isEcho: false,
+        skipLimbs: true,
       });
 
       // 6. Floating sparks
@@ -449,7 +452,19 @@
     }
 
     _drawFigureSilhouette(ctx, opts) {
-      const { x, y, facingScale, lean, stride, bob, rimColor, fillColor, rimWidth, isEcho } = opts;
+      const {
+        x,
+        y,
+        facingScale,
+        lean,
+        stride,
+        bob,
+        rimColor,
+        fillColor,
+        rimWidth,
+        isEcho,
+        skipLimbs,
+      } = opts;
       const moveAmt = Math.min(1, this.speedNorm);
       const legSwing = Math.sin(stride) * 10.5 * moveAmt;
       const armSwing = -Math.sin(stride) * 7.5 * moveAmt;
@@ -462,49 +477,51 @@
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
-      // Back leg
-      ctx.beginPath();
-      ctx.moveTo(-2, -23);
-      ctx.lineTo(-4 - legSwing, -2);
-      if (rimColor) {
-        ctx.strokeStyle = rimColor;
-        ctx.lineWidth = 6.2;
-        ctx.stroke();
-      }
-      if (fillColor && !isEcho) {
-        ctx.strokeStyle = fillColor;
-        ctx.lineWidth = 3.6;
-        ctx.stroke();
-      }
+      if (!skipLimbs) {
+        // Back leg
+        ctx.beginPath();
+        ctx.moveTo(-2, -23);
+        ctx.lineTo(-4 - legSwing, -2);
+        if (rimColor) {
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 6.2;
+          ctx.stroke();
+        }
+        if (fillColor && !isEcho) {
+          ctx.strokeStyle = fillColor;
+          ctx.lineWidth = 3.6;
+          ctx.stroke();
+        }
 
-      // Front leg
-      ctx.beginPath();
-      ctx.moveTo(3, -23);
-      ctx.lineTo(4 + legSwing, -2);
-      if (rimColor) {
-        ctx.strokeStyle = rimColor;
-        ctx.lineWidth = 6.4;
-        ctx.stroke();
-      }
-      if (fillColor && !isEcho) {
-        ctx.strokeStyle = fillColor;
-        ctx.lineWidth = 3.8;
-        ctx.stroke();
-      }
+        // Front leg
+        ctx.beginPath();
+        ctx.moveTo(3, -23);
+        ctx.lineTo(4 + legSwing, -2);
+        if (rimColor) {
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 6.4;
+          ctx.stroke();
+        }
+        if (fillColor && !isEcho) {
+          ctx.strokeStyle = fillColor;
+          ctx.lineWidth = 3.8;
+          ctx.stroke();
+        }
 
-      // Back arm
-      ctx.beginPath();
-      ctx.moveTo(-4, -42);
-      ctx.lineTo(-10 - armSwing * 0.7, -26);
-      if (rimColor) {
-        ctx.strokeStyle = rimColor;
-        ctx.lineWidth = 5;
-        ctx.stroke();
-      }
-      if (fillColor && !isEcho) {
-        ctx.strokeStyle = fillColor;
-        ctx.lineWidth = 2.8;
-        ctx.stroke();
+        // Back arm
+        ctx.beginPath();
+        ctx.moveTo(-4, -42);
+        ctx.lineTo(-10 - armSwing * 0.7, -26);
+        if (rimColor) {
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+        }
+        if (fillColor && !isEcho) {
+          ctx.strokeStyle = fillColor;
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+        }
       }
 
       // Sleek tapered humanoid torso
@@ -524,19 +541,21 @@
         ctx.stroke();
       }
 
-      // Front arm
-      ctx.beginPath();
-      ctx.moveTo(6, -42);
-      ctx.lineTo(11 + armSwing * 0.85, -26);
-      if (rimColor) {
-        ctx.strokeStyle = rimColor;
-        ctx.lineWidth = 5;
-        ctx.stroke();
-      }
-      if (fillColor && !isEcho) {
-        ctx.strokeStyle = fillColor;
-        ctx.lineWidth = 2.8;
-        ctx.stroke();
+      if (!skipLimbs) {
+        // Front arm
+        ctx.beginPath();
+        ctx.moveTo(6, -42);
+        ctx.lineTo(11 + armSwing * 0.85, -26);
+        if (rimColor) {
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+        }
+        if (fillColor && !isEcho) {
+          ctx.strokeStyle = fillColor;
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+        }
       }
 
       // Subtle glowing filament core chest node (ties player into lab theme)
