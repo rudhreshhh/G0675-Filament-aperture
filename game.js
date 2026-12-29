@@ -4,6 +4,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const labBackground = new window.LabBackground();
+const player = new window.Player();
 
 const state = {
   width: 0,
@@ -11,6 +12,7 @@ const state = {
   dpr: 1,
   lastTime: 0,
   elapsed: 0,
+  initialized: false,
   keys: new Set(),
   pointer: {
     x: 0,
@@ -22,6 +24,19 @@ const state = {
     y: 0,
   },
 };
+
+function getPlayBounds() {
+  const layout = labBackground.layout;
+  const padX = 28;
+  const minY = layout ? layout.ceilingY + 76 : 96;
+  const maxY = state.height - 22;
+  return {
+    minX: padX,
+    maxX: Math.max(padX, state.width - padX),
+    minY,
+    maxY: Math.max(minY, maxY),
+  };
+}
 
 function resizeCanvas() {
   state.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -41,11 +56,34 @@ function resizeCanvas() {
   }
 
   labBackground.resize(state.width, state.height, state.dpr);
+
+  const bounds = getPlayBounds();
+  if (!state.initialized) {
+    const startY = Math.min(bounds.maxY - 24, labBackground.layout.floorY + 34);
+    player.setPosition(state.width * 0.5, startY);
+    state.initialized = true;
+  } else {
+    player.x = Math.min(Math.max(player.x, bounds.minX), bounds.maxX);
+    player.y = Math.min(Math.max(player.y, bounds.minY), bounds.maxY);
+  }
 }
 
 function setupInput() {
+  const navKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
+
   window.addEventListener("keydown", (event) => {
+    if (navKeys.has(event.code)) {
+      event.preventDefault();
+    }
+    const isFreshPress = !state.keys.has(event.code);
     state.keys.add(event.code);
+
+    if (
+      isFreshPress &&
+      (event.code === "ShiftLeft" || event.code === "ShiftRight" || event.code === "Space")
+    ) {
+      player.triggerDash();
+    }
   });
 
   window.addEventListener("keyup", (event) => {
@@ -76,12 +114,15 @@ function setupInput() {
 function update(dt) {
   state.elapsed += dt;
 
-  // Smoothly damp subtle camera parallax based on pointer position
-  const normX = state.width > 0 ? (state.pointer.x / state.width - 0.5) * 2 : 0;
-  const normY = state.height > 0 ? (state.pointer.y / state.height - 0.5) * 2 : 0;
-  const targetX = -normX * 14;
-  const targetY = -normY * 9;
-  const smooth = Math.min(1, dt * 4.5);
+  // Update player character with smooth movement inside chamber bounds
+  player.update(dt, state, getPlayBounds());
+
+  // Combine subtle camera parallax from player position & pointer
+  const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
+  const playerNormY = state.height > 0 ? (player.y / state.height - 0.5) * 2 : 0;
+  const targetX = -playerNormX * 16;
+  const targetY = -playerNormY * 8;
+  const smooth = Math.min(1, dt * 4.2);
 
   state.parallax.x += (targetX - state.parallax.x) * smooth;
   state.parallax.y += (targetY - state.parallax.y) * smooth;
@@ -97,24 +138,34 @@ function renderApertureEmblem() {
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Delicate tungsten filament hairline ring inside the recessed aperture chamber
-  ctx.strokeStyle = `rgba(255, 190, 96, ${0.42 * pulse})`;
-  ctx.lineWidth = 1.4;
+  // Subtle recessed chamber watermark behind the controllable silhouette
+  ctx.strokeStyle = `rgba(255, 190, 96, ${0.26 * pulse})`;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.arc(0, 0, apertureInnerR * 0.62, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Clean futuristic wordmark seated calmly in the chamber center
-  ctx.fillStyle = "rgba(242, 232, 214, 0.9)";
-  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = "rgba(242, 232, 214, 0.42)";
+  ctx.font = "600 16px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("FILAMENT APERTURE", 0, -6);
+  ctx.fillText("FILAMENT APERTURE", 0, -5);
 
-  ctx.fillStyle = `rgba(255, 178, 86, ${0.65 * pulse})`;
+  ctx.fillStyle = `rgba(255, 178, 86, ${0.38 * pulse})`;
+  ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText("CHAMBER 01 // ACTIVE", 0, 14);
+
+  ctx.restore();
+}
+
+function renderControlHint() {
+  const { width, height } = state;
+  ctx.save();
   ctx.font = "11px ui-monospace, monospace";
-  ctx.fillText("CHAMBER 01 // READY", 0, 16);
-
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.fillStyle = "rgba(220, 228, 238, 0.42)";
+  ctx.fillText("WASD / ARROWS · SHIFT / SPACE DASH · DRAG TO MOVE", width - 18, height - 12);
   ctx.restore();
 }
 
@@ -126,6 +177,8 @@ function render() {
 
   labBackground.render(ctx, elapsed, parallax);
   renderApertureEmblem();
+  player.render(ctx);
+  renderControlHint();
 }
 
 function gameLoop(timestamp) {
