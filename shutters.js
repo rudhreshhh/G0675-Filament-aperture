@@ -48,7 +48,44 @@
       const floorY = layout ? layout.floorY : height * 0.8;
       const spanH = Math.max(200, floorY - ceilingY);
 
-      if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
+      if (sector === 3 && layout && layout.leftPierX && layout.rightPierX) {
+        // Sector 03: 5 staggered corridor shutter gates requiring precise timing sequences
+        const lp = layout.leftPierX;
+        const rp = layout.rightPierX;
+        const gapHalfH = layout.gapHalfH || 74;
+        this.blades = [
+          {
+            railX1: lp, railY1: cy - gapHalfH * 1.18,
+            railX2: lp, railY2: cy + gapHalfH * 1.18,
+            length: gapHalfH * 0.85, thickness: 11, pos: 0.5,
+            speed: 0.92, phase: 0, mode: "snap", accent: "amber",
+          },
+          {
+            railX1: rp, railY1: cy - gapHalfH * 1.18,
+            railX2: rp, railY2: cy + gapHalfH * 1.18,
+            length: gapHalfH * 0.85, thickness: 11, pos: 0.5,
+            speed: 0.92, phase: Math.PI * 0.65, mode: "snap", accent: "cyan",
+          },
+          {
+            railX1: cx - Math.min(220, width * 0.16), railY1: cy - spanH * 0.16,
+            railX2: cx + Math.min(220, width * 0.16), railY2: cy - spanH * 0.16,
+            length: 108, thickness: 10, pos: 0.5,
+            speed: 0.84, phase: Math.PI * 0.35, mode: "snap", accent: "cyan",
+          },
+          {
+            railX1: cx - Math.min(220, width * 0.16), railY1: cy + spanH * 0.22,
+            railX2: cx + Math.min(220, width * 0.16), railY2: cy + spanH * 0.22,
+            length: 108, thickness: 10, pos: 0.5,
+            speed: 0.84, phase: Math.PI * 1.25, mode: "snap", accent: "amber",
+          },
+          {
+            railX1: cx, railY1: ceilingY + spanH * 0.12,
+            railX2: cx, railY2: floorY - spanH * 0.12,
+            length: 92, thickness: 10, pos: 0.5,
+            speed: 1.05, phase: Math.PI * 0.9, mode: "snap", accent: "amber",
+          },
+        ];
+      } else if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
         // Sector 02: 4 split-lane shutters gating the crossover archways & outer corridors
         const lp = layout.leftPierX;
         const rp = layout.rightPierX;
@@ -151,7 +188,13 @@
 
     _updateBladeEndpoints(elapsed) {
       for (const b of this.blades) {
-        const osc = 0.5 + 0.5 * Math.sin(elapsed * b.speed + b.phase);
+        const raw = Math.sin(elapsed * b.speed + b.phase);
+        // "snap" mode creates sharper timed transitions with brief open/closed dwells
+        const shaped =
+          b.mode === "snap"
+            ? Math.tanh(raw * 2.8) / Math.tanh(2.8)
+            : raw;
+        const osc = 0.5 + 0.5 * shaped;
         b.pos = osc;
 
         const rdx = b.railX2 - b.railX1;
