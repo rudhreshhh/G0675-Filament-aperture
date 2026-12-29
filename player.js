@@ -85,28 +85,38 @@
       this.idlePhase += dt;
       this.glowPulse = 0.88 + Math.sin(this.idlePhase * 3.1) * 0.12;
 
-      // 1. Gather normalized movement vector from keyboard
+      // 1. Gather movement vector (analog magnitude supported for touch joystick)
       let ix = 0;
       let iy = 0;
-      if (input.keys.has("KeyA") || input.keys.has("ArrowLeft")) ix -= 1;
-      if (input.keys.has("KeyD") || input.keys.has("ArrowRight")) ix += 1;
-      if (input.keys.has("KeyW") || input.keys.has("ArrowUp")) iy -= 1;
-      if (input.keys.has("KeyS") || input.keys.has("ArrowDown")) iy += 1;
 
-      // Pointer/touch hold steering when no keyboard direction is pressed
-      if (ix === 0 && iy === 0 && input.pointer.down) {
-        const dx = input.pointer.x - this.x;
-        const dy = input.pointer.y - (this.y - this.bodyHeight * 0.45);
-        const dist = Math.hypot(dx, dy);
-        if (dist > 14) {
-          ix = dx / dist;
-          iy = dy / dist;
-        }
-      } else {
+      if (typeof input.moveX === "number" && typeof input.moveY === "number") {
+        ix = input.moveX;
+        iy = input.moveY;
         const mag = Math.hypot(ix, iy);
-        if (mag > 0) {
+        if (mag > 1) {
           ix /= mag;
           iy /= mag;
+        }
+      } else {
+        if (input.keys.has("KeyA") || input.keys.has("ArrowLeft")) ix -= 1;
+        if (input.keys.has("KeyD") || input.keys.has("ArrowRight")) ix += 1;
+        if (input.keys.has("KeyW") || input.keys.has("ArrowUp")) iy -= 1;
+        if (input.keys.has("KeyS") || input.keys.has("ArrowDown")) iy += 1;
+
+        if (ix === 0 && iy === 0 && input.pointer.down) {
+          const dx = input.pointer.x - this.x;
+          const dy = input.pointer.y - (this.y - this.bodyHeight * 0.45);
+          const dist = Math.hypot(dx, dy);
+          if (dist > 14) {
+            ix = dx / dist;
+            iy = dy / dist;
+          }
+        } else {
+          const mag = Math.hypot(ix, iy);
+          if (mag > 0) {
+            ix /= mag;
+            iy /= mag;
+          }
         }
       }
 
@@ -115,9 +125,9 @@
       if (this.dashQueued) {
         this.dashQueued = false;
         const mag = Math.hypot(ix, iy);
-        if (mag > 0) {
-          this.dashDirX = ix;
-          this.dashDirY = iy;
+        if (mag > 0.05) {
+          this.dashDirX = ix / mag;
+          this.dashDirY = iy / mag;
         } else {
           this.dashDirX = this.facing;
           this.dashDirY = 0;

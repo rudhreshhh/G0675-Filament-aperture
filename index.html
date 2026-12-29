@@ -2,14 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Filament Aperture</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <canvas id="gameCanvas" aria-label="Filament Aperture Game Canvas"></canvas>
+
+  <!-- Responsive Mobile Touch Controls -->
+  <div id="touchControls" class="touch-controls" aria-label="Touch game controls">
+    <div id="touchJoystick" class="touch-joystick" role="application" aria-label="Directional movement pad">
+      <span class="pad-arrow pad-arrow--up" aria-hidden="true"></span>
+      <span class="pad-arrow pad-arrow--right" aria-hidden="true"></span>
+      <span class="pad-arrow pad-arrow--down" aria-hidden="true"></span>
+      <span class="pad-arrow pad-arrow--left" aria-hidden="true"></span>
+      <div id="touchKnob" class="touch-knob" aria-hidden="true"></div>
+    </div>
+
+    <button id="touchDash" class="touch-dash" type="button" aria-label="Dash">
+      <svg class="touch-dash__ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="touch-dash__track" cx="32" cy="32" r="28" />
+        <circle id="touchDashRing" class="touch-dash__progress" cx="32" cy="32" r="28" />
+      </svg>
+      <span class="touch-dash__label">DASH</span>
+    </button>
+  </div>
+
   <script src="background.js" defer></script>
   <script src="player.js" defer></script>
+  <script src="controls.js" defer></script>
   <script src="game.js" defer></script>
 </body>
 </html>

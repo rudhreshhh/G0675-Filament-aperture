@@ -4,6 +4,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -14,10 +15,217 @@ body {
   background-color: #05070a;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
 }
 
 #gameCanvas {
   display: block;
   width: 100vw;
   height: 100vh;
+}
+
+/* Responsive mobile touch overlay — hidden on pure mouse desktops */
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding:
+    0
+    max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 900px) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
+body.touch-active .touch-controls {
+  display: flex;
+}
+
+/* Virtual analog directional joystick */
+.touch-joystick {
+  position: relative;
+  width: clamp(104px, 24vw, 136px);
+  height: clamp(104px, 24vw, 136px);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, rgba(20, 26, 36, 0.45) 0%, rgba(7, 10, 15, 0.72) 100%);
+  border: 1.5px solid rgba(255, 182, 84, 0.28);
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.65),
+    0 0 22px rgba(255, 148, 36, 0.08);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.touch-joystick.is-active {
+  border-color: rgba(255, 198, 108, 0.62);
+  box-shadow:
+    inset 0 0 20px rgba(0, 0, 0, 0.7),
+    0 0 26px rgba(255, 156, 48, 0.22);
+}
+
+.touch-knob {
+  width: 42%;
+  height: 42%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 34%, rgba(255, 224, 152, 0.32), rgba(20, 26, 36, 0.92) 72%);
+  border: 1.5px solid rgba(255, 198, 112, 0.68);
+  box-shadow:
+    0 0 14px rgba(255, 156, 48, 0.32),
+    inset 0 1px 2px rgba(255, 240, 200, 0.3);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.touch-joystick.is-active .touch-knob {
+  border-color: #fff2cf;
+  box-shadow:
+    0 0 18px rgba(255, 178, 72, 0.55),
+    inset 0 0 8px rgba(255, 202, 112, 0.28);
+}
+
+/* Cardinal chevron indicators etched inside joystick ring */
+.pad-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.32;
+  transition: opacity 100ms ease, filter 100ms ease;
+}
+
+.pad-arrow.is-lit {
+  opacity: 0.95;
+  filter: drop-shadow(0 0 5px rgba(255, 188, 78, 0.85));
+}
+
+.pad-arrow--up {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 0 5px 7px 5px;
+  border-color: transparent transparent #ffc770 transparent;
+}
+
+.pad-arrow--down {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 7px 5px 0 5px;
+  border-color: #ffc770 transparent transparent transparent;
+}
+
+.pad-arrow--left {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 5px 7px 5px 0;
+  border-color: transparent #ffc770 transparent transparent;
+}
+
+.pad-arrow--right {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent #ffc770;
+}
+
+/* Dedicated dash action button with live SVG cooldown arc */
+.touch-dash {
+  position: relative;
+  width: clamp(66px, 16vw, 82px);
+  height: clamp(66px, 16vw, 82px);
+  margin-bottom: 12px;
+  border: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(16, 28, 36, 0.65) 0%, rgba(6, 10, 14, 0.85) 100%);
+  color: rgba(212, 248, 252, 0.92);
+  font: 600 clamp(10px, 2.5vw, 12px) ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow:
+    inset 0 0 14px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(99, 226, 232, 0.14);
+  transition: transform 90ms ease, opacity 120ms ease, box-shadow 120ms ease;
+}
+
+.touch-dash.is-pressed {
+  transform: scale(0.92);
+  box-shadow:
+    inset 0 0 16px rgba(99, 226, 232, 0.25),
+    0 0 24px rgba(99, 226, 232, 0.45);
+}
+
+.touch-dash.is-cooling {
+  opacity: 0.6;
+}
+
+.touch-dash__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.touch-dash__track {
+  fill: none;
+  stroke: rgba(99, 226, 232, 0.16);
+  stroke-width: 2.5;
+}
+
+.touch-dash__progress {
+  fill: none;
+  stroke: #63e2e8;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(99, 226, 232, 0.7));
+}
+
+.touch-dash__label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Compact adjustments for short landscape mobile viewports */
+@media (max-height: 460px) {
+  .touch-joystick {
+    width: 96px;
+    height: 96px;
+  }
+
+  .touch-dash {
+    width: 62px;
+    height: 62px;
+    margin-bottom: 8px;
+  }
 }

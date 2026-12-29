@@ -5,6 +5,7 @@ const ctx = canvas.getContext("2d");
 
 const labBackground = new window.LabBackground();
 const player = new window.Player();
+const controls = new window.InputControls(canvas, () => player.triggerDash());
 
 const state = {
   width: 0,
@@ -13,12 +14,6 @@ const state = {
   lastTime: 0,
   elapsed: 0,
   initialized: false,
-  keys: new Set(),
-  pointer: {
-    x: 0,
-    y: 0,
-    down: false,
-  },
   parallax: {
     x: 0,
     y: 0,
@@ -50,11 +45,6 @@ function resizeCanvas() {
 
   ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
-  if (!state.pointer.x && !state.pointer.y) {
-    state.pointer.x = state.width * 0.5;
-    state.pointer.y = state.height * 0.5;
-  }
-
   labBackground.resize(state.width, state.height, state.dpr);
 
   const bounds = getPlayBounds();
@@ -68,56 +58,19 @@ function resizeCanvas() {
   }
 }
 
-function setupInput() {
-  const navKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
-
-  window.addEventListener("keydown", (event) => {
-    if (navKeys.has(event.code)) {
-      event.preventDefault();
-    }
-    const isFreshPress = !state.keys.has(event.code);
-    state.keys.add(event.code);
-
-    if (
-      isFreshPress &&
-      (event.code === "ShiftLeft" || event.code === "ShiftRight" || event.code === "Space")
-    ) {
-      player.triggerDash();
-    }
-  });
-
-  window.addEventListener("keyup", (event) => {
-    state.keys.delete(event.code);
-  });
-
-  window.addEventListener("blur", () => {
-    state.keys.clear();
-    state.pointer.down = false;
-  });
-
-  canvas.addEventListener("pointermove", (event) => {
-    state.pointer.x = event.clientX;
-    state.pointer.y = event.clientY;
-  });
-
-  canvas.addEventListener("pointerdown", (event) => {
-    state.pointer.x = event.clientX;
-    state.pointer.y = event.clientY;
-    state.pointer.down = true;
-  });
-
-  window.addEventListener("pointerup", () => {
-    state.pointer.down = false;
-  });
-}
-
 function update(dt) {
   state.elapsed += dt;
 
-  // Update player character with smooth movement inside chamber bounds
-  player.update(dt, state, getPlayBounds());
+  // Sample keyboard, virtual joystick, or canvas drag steering
+  controls.sample(player.x, player.y - player.bodyHeight * 0.45);
 
-  // Combine subtle camera parallax from player position & pointer
+  // Update player character with smooth movement inside chamber bounds
+  player.update(dt, controls, getPlayBounds());
+
+  // Sync mobile dash button cooldown arc
+  controls.updateDashCooldown(player.dashCooldownTimer, player.dashCooldown);
+
+  // Subtle camera parallax responding to player position
   const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
   const playerNormY = state.height > 0 ? (player.y / state.height - 0.5) * 2 : 0;
   const targetX = -playerNormX * 16;
@@ -159,6 +112,15 @@ function renderApertureEmblem() {
 }
 
 function renderControlHint() {
+  // Keep mobile / touch screens uncluttered when on-screen controls are visible
+  if (
+    state.width <= 900 ||
+    document.body.classList.contains("touch-active") ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+  ) {
+    return;
+  }
+
   const { width, height } = state;
   ctx.save();
   ctx.font = "11px ui-monospace, monospace";
@@ -199,7 +161,6 @@ function gameLoop(timestamp) {
 function init() {
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
-  setupInput();
   window.requestAnimationFrame(gameLoop);
 }
 
