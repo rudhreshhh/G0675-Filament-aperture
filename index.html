@@ -9,6 +9,30 @@
 <body>
   <canvas id="gameCanvas" aria-label="Filament Aperture Game Canvas"></canvas>
 
+  <!-- Objective 01 HUD: Silhouette Capture Progress & Countdown Timer -->
+  <div id="objectiveHud" class="objective-hud" aria-live="polite">
+    <div class="objective-hud__row">
+      <span class="objective-hud__label">OBJ 01 · CAPTURE SILHOUETTE</span>
+      <span id="objectiveTimer" class="objective-hud__timer">45.0s</span>
+    </div>
+    <div class="objective-hud__bar-wrap">
+      <div class="objective-hud__bar">
+        <div id="objectiveProgressFill" class="objective-hud__fill"></div>
+      </div>
+      <span id="objectivePct" class="objective-hud__pct">0%</span>
+    </div>
+  </div>
+
+  <!-- Completion / Timeout Notification Card -->
+  <div id="objectiveNotice" class="objective-notice" role="status" aria-live="assertive">
+    <div class="objective-notice__card">
+      <div id="objectiveNoticeSub" class="objective-notice__sub">OBJECTIVE 01 COMPLETE</div>
+      <h2 id="objectiveNoticeTitle" class="objective-notice__title">SILHOUETTE CAPTURED</h2>
+      <div id="objectiveNoticeStats" class="objective-notice__stats">TIME 0.0s</div>
+      <button id="objectiveRetryBtn" class="objective-notice__btn" type="button">REPLAY</button>
+    </div>
+  </div>
+
   <!-- Responsive Mobile Touch Controls -->
   <div id="touchControls" class="touch-controls" aria-label="Touch game controls">
     <div id="touchJoystick" class="touch-joystick" role="application" aria-label="Directional movement pad">
@@ -53,6 +77,7 @@
   <script src="background.js" defer></script>
   <script src="aperture.js" defer></script>
   <script src="physics.js" defer></script>
+  <script src="objective.js" defer></script>
   <script src="player.js" defer></script>
   <script src="controls.js" defer></script>
   <script src="game.js" defer></script>

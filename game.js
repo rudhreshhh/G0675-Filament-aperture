@@ -6,6 +6,7 @@ const ctx = canvas.getContext("2d");
 const labBackground = new window.LabBackground();
 const aperture = new window.TungstenAperture();
 const physics = new window.BumperPhysics();
+const objective = new window.CaptureObjective({ timeLimit: 45 });
 const player = new window.Player();
 
 const controls = new window.InputControls(canvas, {
@@ -77,6 +78,7 @@ function resizeCanvas() {
   const { cx, cy, apertureOuterR, apertureInnerR } = labBackground.layout;
   aperture.resize(cx, cy, apertureOuterR, apertureInnerR, state.width, state.height);
   physics.resize(state.width, state.height, labBackground.layout);
+  objective.resize(state.width, state.height, labBackground.layout);
 
   const bounds = getPlayBounds();
   if (!state.initialized) {
@@ -130,6 +132,9 @@ function update(dt) {
   // Step angled bumper rebound physics for orbs & sparks
   physics.update(dt, player, aperture);
 
+  // Step first silhouette capture objective & countdown timer
+  objective.update(dt, player, aperture, physics);
+
   // Subtle camera parallax responding to player position
   const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
   const playerNormY = state.height > 0 ? (player.y / state.height - 0.5) * 2 : 0;
@@ -154,8 +159,8 @@ function renderControlHint() {
 
   const { width, height } = state;
   const hint = aperture.isActive()
-    ? "AIM MOUSE · Q/F OR SCROLL FOCUS · B SPAWN ORB · E / CLICK TO CLOSE"
-    : "WASD / ARROWS · SHIFT DASH · B SPAWN ORB · E / CLICK APERTURE";
+    ? "AIM MOUSE · Q/F FOCUS · B ORB · R REPLAY · E CLOSE"
+    : "WASD / ARROWS · SHIFT DASH · E APERTURE · R REPLAY";
 
   ctx.save();
   ctx.font = "11px ui-monospace, monospace";
@@ -176,6 +181,7 @@ function render() {
   aperture.renderMechanism(ctx, elapsed);
   aperture.renderLightBeam(ctx, elapsed);
   physics.render(ctx);
+  objective.render(ctx, player, aperture);
   player.render(ctx);
   renderControlHint();
 }
@@ -198,6 +204,11 @@ function gameLoop(timestamp) {
 function init() {
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyR") {
+      objective.reset(labBackground.layout, state.width, state.height);
+    }
+  });
   window.requestAnimationFrame(gameLoop);
 }
 
