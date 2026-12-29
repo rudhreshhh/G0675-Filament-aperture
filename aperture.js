@@ -408,12 +408,15 @@
      * Renders the focused volumetric tungsten light beam above the chamber
      * (call after mechanism so light illuminates the space cleanly).
      */
-    renderLightBeam(ctx, elapsed) {
+    renderLightBeam(ctx, elapsed, shutters) {
       if (this.activationMix <= 0.01) return;
 
       const { cx, cy, outerR, innerR, focus, activationMix, beamAngle } = this;
       const halfAngle = this.getBeamHalfAngle();
-      const beamLen = Math.hypot(this.viewW, this.viewH) * 0.92;
+      const maxBeamLen = Math.hypot(this.viewW, this.viewH) * 0.92;
+      const beamLen = shutters
+        ? shutters.raycast(cx, cy, beamAngle, maxBeamLen)
+        : maxBeamLen;
       const intensity = lerp(1.25, 0.62, focus) * activationMix;
       const startR = innerR * lerp(0.16, 0.56, focus);
 
@@ -1220,9 +1223,9 @@
       }
     }
 
-    renderLightBeam(ctx, elapsed) {
+    renderLightBeam(ctx, elapsed, shutters) {
       for (const a of this.apertures) {
-        a.renderLightBeam(ctx, elapsed);
+        a.renderLightBeam(ctx, elapsed, shutters);
       }
     }
   }

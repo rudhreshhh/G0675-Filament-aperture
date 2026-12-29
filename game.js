@@ -12,6 +12,7 @@ let currentSector = 1;
 let activeBg = backgrounds[1];
 
 const aperture = new window.DualApertureSystem();
+const shutters = new window.ShutterBlades();
 const physics = new window.BumperPhysics();
 const player = new window.Player();
 
@@ -111,6 +112,7 @@ function switchSector(sector) {
 
   activeBg.resize(state.width, state.height, state.dpr);
   aperture.resize(activeBg.layout, currentSector, state.width, state.height);
+  shutters.resize(state.width, state.height, activeBg.layout, currentSector);
   aperture.deactivateAll();
   aperture.spawnShockwave(sector === 2 ? "cyan" : "amber", 2.6);
 
@@ -140,6 +142,7 @@ function resizeCanvas() {
 
   activeBg.resize(state.width, state.height, state.dpr);
   aperture.resize(activeBg.layout, currentSector, state.width, state.height);
+  shutters.resize(state.width, state.height, activeBg.layout, currentSector);
   physics.resize(state.width, state.height, activeBg.layout, currentSector);
   objective.resize(state.width, state.height, activeBg.layout);
 
@@ -179,6 +182,9 @@ function update(dt) {
     }
   }
 
+  // Update moving shutter blades (changes available light path dynamically)
+  shutters.update(dt, state.elapsed);
+
   // Update dual independent target apertures & focused beams
   const updatedCenter = { x: player.x, y: player.y - player.bodyHeight * 0.45 };
   const aimTarget = controls.getAimTarget(updatedCenter.x, updatedCenter.y);
@@ -199,7 +205,7 @@ function update(dt) {
   physics.update(dt, player, aperture);
 
   // Step dual silhouette capture objective & countdown timer
-  objective.update(dt, player, aperture, physics);
+  objective.update(dt, player, aperture, physics, shutters);
 
   // Subtle camera parallax responding to player position
   const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
@@ -245,7 +251,8 @@ function render() {
 
   activeBg.render(ctx, elapsed, parallax);
   aperture.renderMechanism(ctx, elapsed);
-  aperture.renderLightBeam(ctx, elapsed);
+  aperture.renderLightBeam(ctx, elapsed, shutters);
+  shutters.render(ctx);
   physics.render(ctx);
   objective.render(ctx, player, aperture);
   player.render(ctx);

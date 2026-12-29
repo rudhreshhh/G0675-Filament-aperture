@@ -226,7 +226,7 @@
       return total / this.targets.length;
     }
 
-    update(dt, player, aperture, physics) {
+    update(dt, player, aperture, physics, shutters) {
       // Update celebratory shockwaves & particles even after objective ends
       for (let i = this.burstParticles.length - 1; i >= 0; i--) {
         const p = this.burstParticles[i];
@@ -291,9 +291,12 @@
               let diff = ((ang - ap.beamAngle + Math.PI) % (Math.PI * 2)) - Math.PI;
               if (diff < -Math.PI) diff += Math.PI * 2;
               if (Math.abs(diff) <= ap.getBeamHalfAngle() * 1.05) {
-                t.capturingByBeam = true;
-                t.litByAperture = ap;
-                break;
+                const blocked = shutters ? shutters.isLineBlocked(ap.cx, ap.cy, t.x, t.y) : false;
+                if (!blocked) {
+                  t.capturingByBeam = true;
+                  t.litByAperture = ap;
+                  break;
+                }
               }
             }
           }
