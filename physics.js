@@ -59,7 +59,31 @@
 
       const walls = [];
 
-      if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
+      if (sector === 3 && layout && layout.leftPierX && layout.rightPierX) {
+        // Sector 03: Advanced multi-room indirect rebound network
+        const lp = layout.leftPierX;
+        const rp = layout.rightPierX;
+        const hs = layout.hSplitY || cy;
+        const dx = 62;
+        walls.push(
+          // 4 outer corner angled bank bumpers
+          { x1: b.minX + 12, y1: b.minY + cornerY * 0.78, x2: b.minX + cornerX * 0.78, y2: b.minY + 12, radius: 7.5, restitution: 1.12, color: "cyan", hitFlash: 0, recoil: 0 },
+          { x1: b.maxX - cornerX * 0.78, y1: b.minY + 12, x2: b.maxX - 12, y2: b.minY + cornerY * 0.78, radius: 7.5, restitution: 1.12, color: "amber", hitFlash: 0, recoil: 0 },
+          { x1: b.minX + 12, y1: b.maxY - cornerY * 0.78, x2: b.minX + cornerX * 0.78, y2: b.maxY - 12, radius: 7.5, restitution: 1.12, color: "amber", hitFlash: 0, recoil: 0 },
+          { x1: b.maxX - cornerX * 0.78, y1: b.maxY - 12, x2: b.maxX - 12, y2: b.maxY - cornerY * 0.78, radius: 7.5, restitution: 1.12, color: "cyan", hitFlash: 0, recoil: 0 },
+          // Horizontal upper/lower room dividers with open central nexus archways
+          { x1: b.minX + 16, y1: hs, x2: Math.max(b.minX + 60, lp - 36), y2: hs, radius: 7, restitution: 1.08, color: "amber", hitFlash: 0, recoil: 0 },
+          { x1: Math.min(b.maxX - 60, rp + 36), y1: hs, x2: b.maxX - 16, y2: hs, radius: 7, restitution: 1.08, color: "cyan", hitFlash: 0, recoil: 0 },
+          // 4 angled room-corner indirect ricochet deflectors (cross-bank paths between rooms)
+          { x1: lp - dx, y1: b.minY + 56, x2: lp - 12, y2: b.minY + 108, radius: 6.5, restitution: 1.18, color: "cyan", hitFlash: 0, recoil: 0 },
+          { x1: rp + dx, y1: b.minY + 56, x2: rp + 12, y2: b.minY + 108, radius: 6.5, restitution: 1.18, color: "amber", hitFlash: 0, recoil: 0 },
+          { x1: lp - dx, y1: b.maxY - 56, x2: lp - 12, y2: b.maxY - 108, radius: 6.5, restitution: 1.18, color: "amber", hitFlash: 0, recoil: 0 },
+          { x1: rp + dx, y1: b.maxY - 56, x2: rp + 12, y2: b.maxY - 108, radius: 6.5, restitution: 1.18, color: "cyan", hitFlash: 0, recoil: 0 },
+          // Central angled slingshot kickers flanking the nexus
+          { x1: cx - 56, y1: cy + 72, x2: cx - 14, y2: cy + 104, radius: 6.5, restitution: 1.2, color: "amber", hitFlash: 0, recoil: 0 },
+          { x1: cx + 56, y1: cy + 72, x2: cx + 14, y2: cy + 104, radius: 6.5, restitution: 1.2, color: "cyan", hitFlash: 0, recoil: 0 }
+        );
+      } else if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
         // Chamber 02: Split-Lane Containment Array deflector layout
         const gapHalfH = layout.gapHalfH || 78;
         const lp = layout.leftPierX;
