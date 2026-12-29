@@ -80,6 +80,19 @@
       const outerR = layout ? layout.apertureOuterR : 180;
       const b = this.bounds;
 
+      // Sector 03: Final 4-target multi-room challenge (one in each interconnected chamber)
+      if (this.sector === 3 && layout && layout.leftPierX && layout.rightPierX) {
+        const lp = layout.leftPierX;
+        const rp = layout.rightPierX;
+        const hs = layout.hSplitY || cy;
+        return [
+          { x: clamp(lp * 0.5, b.minX + 34, lp - 36), y: clamp((b.minY + hs) * 0.5, b.minY + 34, hs - 30), vx: 148, vy: 122 },
+          { x: clamp(rp + (width - rp) * 0.5, rp + 36, b.maxX - 34), y: clamp((b.minY + hs) * 0.5, b.minY + 34, hs - 30), vx: -152, vy: 126 },
+          { x: clamp(lp * 0.5, b.minX + 34, lp - 36), y: clamp((hs + b.maxY) * 0.5, hs + 30, b.maxY - 34), vx: 142, vy: -134 },
+          { x: clamp(rp + (width - rp) * 0.5, rp + 36, b.maxX - 34), y: clamp((hs + b.maxY) * 0.5, hs + 30, b.maxY - 34), vx: -146, vy: -128 },
+        ];
+      }
+
       // Sector 02: 3 staggered split-lane targets (left upper, right lower, center crossover)
       if (this.sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
         const leftLaneX = (b.minX + layout.leftPierX) * 0.5;
@@ -185,16 +198,37 @@
           capturingByBeam: false,
         },
       ];
+      if (this.sector === 3 && spawns.length >= 4) {
+        this.targets.push({
+          id: "DELTA",
+          color: "amber",
+          x: spawns[3].x,
+          y: spawns[3].y,
+          vx: spawns[3].vx,
+          vy: spawns[3].vy,
+          radius: 20,
+          captureRadius: 62,
+          facing: -1,
+          phase: Math.PI * 1.9,
+          waveSpeed: 3.2,
+          progress: 0,
+          captured: false,
+          capturingByPlayer: false,
+          capturingByBeam: false,
+        });
+      }
     }
 
     setSector(sector) {
       this.sector = sector;
-      this.timeLimit = sector === 2 ? 38 : 32;
+      this.timeLimit = sector === 3 ? 42 : sector === 2 ? 38 : 32;
       if (this.labelEl) {
         this.labelEl.textContent =
-          sector === 2
-            ? "OBJ 02 · SPLIT-LANE (3 TARGETS)"
-            : "OBJ 01 · CAPTURE 3 SILHOUETTES";
+          sector === 3
+            ? "FINAL · CAPTURE 4 TARGETS"
+            : sector === 2
+              ? "OBJ 02 · SPLIT-LANE (3 TARGETS)"
+              : "OBJ 01 · CAPTURE 3 SILHOUETTES";
       }
     }
 
