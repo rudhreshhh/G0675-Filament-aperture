@@ -18,16 +18,27 @@
       this.sparks = [];
       this.warningEl = document.getElementById("hazardWarning");
       this.screenFlash = 0;
+      this.sector = 1;
     }
 
     resize(width, height, layout, sector = 1) {
+      this.sector = sector;
       const cx = layout ? layout.cx : width * 0.5;
       const cy = layout ? layout.cy : height * 0.45;
       const ceilingY = layout ? layout.ceilingY : 76;
       const floorY = layout ? layout.floorY : height * 0.8;
       const spanH = Math.max(220, floorY - ceilingY);
 
-      if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
+      if (sector === 3 && layout && layout.leftPierX && layout.rightPierX) {
+        const lp = layout.leftPierX;
+        const rp = layout.rightPierX;
+        this.anodes = [
+          this._makeAnode(lp * 0.48, ceilingY + spanH * 0.24, 0, "A-01"),
+          this._makeAnode(rp + (width - rp) * 0.52, ceilingY + spanH * 0.24, 1.5, "A-02"),
+          this._makeAnode(lp * 0.48, floorY - spanH * 0.22, 3.0, "A-03"),
+          this._makeAnode(rp + (width - rp) * 0.52, floorY - spanH * 0.22, 4.5, "A-04"),
+        ];
+      } else if (sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
         const lp = layout.leftPierX;
         const rp = layout.rightPierX;
         this.anodes = [
@@ -60,15 +71,19 @@
       };
     }
 
-    update(dt, player, physics) {
+    update(dt, player, physics, stageProgress = 0) {
       let anyWarning = false;
       let anyOverheat = false;
+
+      // Progressive heat acceleration: ramps up across sectors AND as the stage timer runs down
+      const sectorMult = this.sector === 3 ? 1.42 : this.sector === 2 ? 1.2 : 1.0;
+      const heatRate = sectorMult * (1 + clamp(stageProgress, 0, 1) * 0.55);
 
       const px = player ? player.x : -9999;
       const py = player ? player.y - player.bodyHeight * 0.45 : -9999;
 
       for (const a of this.anodes) {
-        a.timer = (a.timer + dt) % a.cycleLength;
+        a.timer = (a.timer + dt * heatRate) % a.cycleLength;
         a.hitCooldown = Math.max(0, a.hitCooldown - dt);
 
         if (a.timer < 3.1) {

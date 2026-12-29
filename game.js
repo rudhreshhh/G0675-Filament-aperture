@@ -214,8 +214,10 @@ function update(dt) {
   );
   syncApertureStatusHUD();
 
-  // Step overheating glass anode environmental hazards
-  hazards.update(dt, player, physics);
+  // Step overheating glass anode environmental hazards (escalates with sector & elapsed time)
+  const stageProgress =
+    objective.timeLimit > 0 ? 1 - objective.timeRemaining / objective.timeLimit : 0;
+  hazards.update(dt, player, physics, stageProgress);
 
   // Step angled bumper rebound physics for orbs & sparks
   physics.update(dt, player, aperture);
@@ -266,8 +268,10 @@ function renderLightFade() {
   }
 
   // Illumination ratio: 1.0 at start -> 0.0 when timer expires
+  // Scales progressively darker in later sectors (01: 0.72, 02: 0.80, 03: 0.88)
   const ratio = Math.max(0, Math.min(1, objective.timeRemaining / objective.timeLimit));
-  const darkness = (1 - ratio) * 0.78;
+  const maxDark = currentSector === 3 ? 0.88 : currentSector === 2 ? 0.8 : 0.72;
+  const darkness = (1 - ratio) * maxDark;
   if (darkness <= 0.02) return;
 
   lightMaskCtx.save();
