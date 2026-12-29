@@ -54,6 +54,7 @@
       this.noticeTitleEl = document.getElementById("objectiveNoticeTitle");
       this.noticeSubEl = document.getElementById("objectiveNoticeSub");
       this.noticeStatsEl = document.getElementById("objectiveNoticeStats");
+      this.checklistEl = document.getElementById("objectiveChecklist");
       this.retryBtnEl = document.getElementById("objectiveRetryBtn");
       this.nextBtnEl = document.getElementById("objectiveNextBtn");
 
@@ -529,7 +530,29 @@
 
       const code = this.sector === 2 ? "02" : "01";
       const captured = this.getCapturedCount();
-      const total = this.targets.length || 2;
+      const total = this.targets.length || 3;
+      const ratioLeft = this.timeLimit > 0 ? this.timeRemaining / this.timeLimit : 0;
+      const rank =
+        this.status !== "success"
+          ? "FAILED"
+          : ratioLeft >= 0.45
+            ? "S"
+            : ratioLeft >= 0.25
+              ? "A"
+              : ratioLeft >= 0.1
+                ? "B"
+                : "C";
+
+      if (this.checklistEl) {
+        this.checklistEl.innerHTML = this.targets
+          .map(
+            (t) =>
+              `<span class="check-pill${t.captured ? " is-ok" : ""}">${
+                t.captured ? "✓" : "✕"
+              } ${t.id}</span>`
+          )
+          .join("");
+      }
 
       if (this.nextBtnEl) {
         const showNext = this.status === "success" && this.sector === 1;
@@ -537,15 +560,15 @@
       }
 
       if (this.status === "success") {
-        if (this.noticeTitleEl) this.noticeTitleEl.textContent = "SILHOUETTES CAPTURED";
-        if (this.noticeSubEl) this.noticeSubEl.textContent = `OBJECTIVE ${code} COMPLETE`;
+        if (this.noticeTitleEl) this.noticeTitleEl.textContent = `LEVEL COMPLETE · RANK ${rank}`;
+        if (this.noticeSubEl) this.noticeSubEl.textContent = `SECTOR ${code} VERIFIED (${captured}/${total})`;
         if (this.noticeStatsEl) {
-          this.noticeStatsEl.textContent = `${captured}/${total} LOCKED · ${this.elapsed.toFixed(1)}s · ${this.timeRemaining.toFixed(1)}s LEFT`;
+          this.noticeStatsEl.textContent = `TIME ${this.elapsed.toFixed(1)}s · ${this.timeRemaining.toFixed(1)}s LEFT`;
         }
         if (this.retryBtnEl) this.retryBtnEl.textContent = "REPLAY";
       } else if (this.status === "timeout") {
-        if (this.noticeTitleEl) this.noticeTitleEl.textContent = "SIGNAL LOST";
-        if (this.noticeSubEl) this.noticeSubEl.textContent = "TIMER EXPIRED";
+        if (this.noticeTitleEl) this.noticeTitleEl.textContent = "LEVEL INCOMPLETE";
+        if (this.noticeSubEl) this.noticeSubEl.textContent = `SECTOR ${code} · TIMER EXPIRED`;
         if (this.noticeStatsEl) {
           this.noticeStatsEl.textContent = `CAPTURED ${captured}/${total} (${Math.round(this.getCombinedProgress() * 100)}%)`;
         }

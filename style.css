@@ -404,7 +404,31 @@ body {
   color: #ffd486;
   font: 600 11px ui-monospace, monospace;
   letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+
+.objective-notice__checklist {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 18px;
+}
+
+.check-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(255, 96, 68, 0.45);
+  background: rgba(48, 14, 10, 0.55);
+  color: #ff9c84;
+}
+
+.check-pill.is-ok {
+  border-color: rgba(110, 238, 246, 0.65);
+  background: rgba(10, 38, 46, 0.65);
+  color: #baf9ff;
 }
 
 .objective-notice__btn {
