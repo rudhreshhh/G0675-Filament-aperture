@@ -70,6 +70,10 @@ const state = {
   },
 };
 
+// Offscreen lighting mask used to gradually fade chamber illumination with the timer
+const lightMask = document.createElement("canvas");
+const lightMaskCtx = lightMask.getContext("2d");
+
 function getPlayBounds() {
   const layout = activeBg.layout;
   const padX = 28;
@@ -141,6 +145,9 @@ function resizeCanvas() {
   canvas.style.height = `${state.height}px`;
 
   ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+  lightMask.width = Math.max(1, state.width);
+  lightMask.height = Math.max(1, state.height);
 
   activeBg.resize(state.width, state.height, state.dpr);
   aperture.resize(activeBg.layout, currentSector, state.width, state.height);
@@ -249,6 +256,64 @@ function renderControlHint() {
   ctx.restore();
 }
 
+function renderLightFade() {
+  const { width, height } = state;
+  if (!objective || objective.timeLimit <= 0 || objective.status === "success") {
+    return;
+  }
+
+  // Illumination ratio: 1.0 at start -> 0.0 when timer expires
+  const ratio = Math.max(0, Math.min(1, objective.timeRemaining / objective.timeLimit));
+  const darkness = (1 - ratio) * 0.78;
+  if (darkness <= 0.02) return;
+
+  lightMaskCtx.save();
+  lightMaskCtx.globalCompositeOperation = "source-over";
+  lightMaskCtx.clearRect(0, 0, width, height);
+  lightMaskCtx.fillStyle = `rgba(2, 4, 8, ${darkness.toFixed(3)})`;
+  lightMaskCtx.fillRect(0, 0, width, height);
+
+  // Punch soft visibility pools around light sources using destination-out
+  lightMaskCtx.globalCompositeOperation = "destination-out";
+
+  const punchLight = (x, y, radius, strength = 1) => {
+    const g = lightMaskCtx.createRadialGradient(x, y, radius * 0.1, x, y, radius);
+    g.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+    g.addColorStop(0.55, `rgba(0, 0, 0, ${strength * 0.48})`);
+    g.addColorStop(1, "rgba(0, 0, 0, 0)");
+    lightMaskCtx.fillStyle = g;
+    lightMaskCtx.beginPath();
+    lightMaskCtx.arc(x, y, radius, 0, Math.PI * 2);
+    lightMaskCtx.fill();
+  };
+
+  // Player personal glow pool
+  punchLight(player.x, player.y - player.bodyHeight * 0.45, 165 + ratio * 75, 0.95);
+
+  // Dual aperture illumination pools (brighter & wider when active)
+  for (const ap of aperture.apertures) {
+    const r = ap.isActive() ? ap.outerR * 2.4 : ap.outerR * 1.45;
+    punchLight(ap.cx, ap.cy, r, ap.isActive() ? 1.0 : 0.72);
+  }
+
+  // Overheating anodes glow brightly through the dark
+  for (const a of hazards.anodes) {
+    if (a.state === "overheat" || a.state === "warning") {
+      punchLight(a.x, a.y, a.hazardRadius * 1.5, a.state === "overheat" ? 0.95 : 0.6);
+    }
+  }
+
+  // Silhouette targets emit faint tracking halos in the darkness
+  for (const t of objective.targets) {
+    if (!t.captured) {
+      punchLight(t.x, t.y, 110, 0.75);
+    }
+  }
+
+  lightMaskCtx.restore();
+  ctx.drawImage(lightMask, 0, 0, width, height);
+}
+
 function render() {
   const { width, height, elapsed, parallax } = state;
 
@@ -263,6 +328,7 @@ function render() {
   physics.render(ctx);
   objective.render(ctx, player, aperture);
   player.render(ctx);
+  renderLightFade();
   renderControlHint();
 }
 
