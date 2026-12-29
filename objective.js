@@ -614,8 +614,11 @@
       }
 
       if (this.nextBtnEl) {
-        const showNext = this.status === "success" && this.sector === 1;
+        const showNext = this.status === "success" && this.sector < 3;
         this.nextBtnEl.classList.toggle("is-hidden", !showNext);
+        if (showNext) {
+          this.nextBtnEl.textContent = this.sector === 1 ? "SECTOR 02" : "SECTOR 03";
+        }
       }
 
       if (this.status === "success") {

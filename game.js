@@ -114,6 +114,7 @@ function syncApertureStatusHUD() {
 
 function switchSector(sector) {
   if (!backgrounds[sector] || sector === currentSector) return;
+  if (window.LabAudio) window.LabAudio.playClick();
   currentSector = sector;
   activeBg = backgrounds[sector];
   updateSectorButtons();
