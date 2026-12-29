@@ -53,7 +53,7 @@
         radius: 18,
         hazardRadius: 68,
         timer: phaseOffset,
-        cycleLength: 8.5, // 0..4.5 COOL, 4.5..6.3 WARNING, 6.3..8.5 OVERHEAT
+        cycleLength: 6.2, // 0..3.1 COOL, 3.1..4.3 WARNING, 4.3..6.2 OVERHEAT
         state: "cool", // "cool" | "warning" | "overheat"
         heat: 0,
         hitCooldown: 0,
@@ -71,12 +71,12 @@
         a.timer = (a.timer + dt) % a.cycleLength;
         a.hitCooldown = Math.max(0, a.hitCooldown - dt);
 
-        if (a.timer < 4.5) {
+        if (a.timer < 3.1) {
           a.state = "cool";
-          a.heat = Math.max(0, a.heat - dt * 1.4);
-        } else if (a.timer < 6.3) {
+          a.heat = Math.max(0, a.heat - dt * 1.6);
+        } else if (a.timer < 4.3) {
           a.state = "warning";
-          a.heat = clamp((a.timer - 4.5) / 1.8, 0.2, 0.85);
+          a.heat = clamp((a.timer - 3.1) / 1.2, 0.2, 0.85);
           anyWarning = true;
           if (Math.random() < dt * 6) {
             this._emitSpark(a.x, a.y, "#ffb84e");

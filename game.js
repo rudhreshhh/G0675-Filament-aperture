@@ -18,7 +18,7 @@ const physics = new window.BumperPhysics();
 const player = new window.Player();
 
 const objective = new window.CaptureObjective({
-  timeLimit: 45,
+  timeLimit: 32,
   onNextSector: () => switchSector(2),
 });
 

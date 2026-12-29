@@ -79,40 +79,52 @@
       const outerR = layout ? layout.apertureOuterR : 180;
       const b = this.bounds;
 
-      // In Sector 02, spawn ALPHA squarely inside Left Lane and BETA inside Right Lane
+      // Sector 02: 3 staggered split-lane targets (left upper, right lower, center crossover)
       if (this.sector === 2 && layout && layout.leftPierX && layout.rightPierX) {
         const leftLaneX = (b.minX + layout.leftPierX) * 0.5;
         const rightLaneX = (b.maxX + layout.rightPierX) * 0.5;
         return [
           {
             x: clamp(leftLaneX, b.minX + 34, layout.leftPierX - 40),
-            y: clamp(cy - 36, b.minY + 42, b.maxY - 42),
-            vx: 95,
-            vy: 132,
+            y: clamp(b.minY + 68, b.minY + 42, b.maxY - 42),
+            vx: 118,
+            vy: 158,
           },
           {
             x: clamp(rightLaneX, layout.rightPierX + 40, b.maxX - 34),
-            y: clamp(cy + 36, b.minY + 42, b.maxY - 42),
-            vx: -102,
-            vy: -126,
+            y: clamp(b.maxY - 72, b.minY + 42, b.maxY - 42),
+            vx: -124,
+            vy: -152,
+          },
+          {
+            x: cx,
+            y: clamp(cy, b.minY + 48, b.maxY - 48),
+            vx: 152,
+            vy: -112,
           },
         ];
       }
 
-      // Sector 01: flank the central aperture symmetrically
-      const offsetX = Math.min((b.maxX - b.minX) * 0.3, outerR * 1.18);
+      // Sector 01: 3-point wide staggered triangle flanking both apertures & shutters
+      const offsetX = Math.min((b.maxX - b.minX) * 0.34, outerR * 1.38);
       return [
         {
           x: clamp(cx - offsetX, b.minX + 36, b.maxX - 36),
-          y: clamp(cy - outerR * 0.56, b.minY + 36, b.maxY - 36),
-          vx: 132,
-          vy: 96,
+          y: clamp(cy - outerR * 0.68, b.minY + 36, b.maxY - 36),
+          vx: 162,
+          vy: 118,
         },
         {
           x: clamp(cx + offsetX, b.minX + 36, b.maxX - 36),
-          y: clamp(cy + outerR * 0.42, b.minY + 36, b.maxY - 36),
-          vx: -138,
-          vy: -92,
+          y: clamp(cy - outerR * 0.52, b.minY + 36, b.maxY - 36),
+          vx: -168,
+          vy: 126,
+        },
+        {
+          x: cx,
+          y: clamp(b.maxY - 68, b.minY + 36, b.maxY - 36),
+          vx: 145,
+          vy: -148,
         },
       ];
     }
@@ -127,11 +139,11 @@
           y: spawns[0].y,
           vx: spawns[0].vx,
           vy: spawns[0].vy,
-          radius: 23,
-          captureRadius: 72,
+          radius: 22,
+          captureRadius: 68,
           facing: 1,
           phase: 0,
-          waveSpeed: 1.7,
+          waveSpeed: 2.1,
           progress: 0,
           captured: false,
           capturingByPlayer: false,
@@ -144,11 +156,28 @@
           y: spawns[1].y,
           vx: spawns[1].vx,
           vy: spawns[1].vy,
-          radius: 23,
-          captureRadius: 72,
+          radius: 22,
+          captureRadius: 68,
           facing: -1,
           phase: Math.PI * 0.75,
-          waveSpeed: 2.25,
+          waveSpeed: 2.6,
+          progress: 0,
+          captured: false,
+          capturingByPlayer: false,
+          capturingByBeam: false,
+        },
+        {
+          id: "GAMMA",
+          color: "cyan",
+          x: spawns[2].x,
+          y: spawns[2].y,
+          vx: spawns[2].vx,
+          vy: spawns[2].vy,
+          radius: 20,
+          captureRadius: 64,
+          facing: 1,
+          phase: Math.PI * 1.4,
+          waveSpeed: 3.0,
           progress: 0,
           captured: false,
           capturingByPlayer: false,
@@ -159,12 +188,12 @@
 
     setSector(sector) {
       this.sector = sector;
-      this.timeLimit = sector === 2 ? 55 : 45;
+      this.timeLimit = sector === 2 ? 38 : 32;
       if (this.labelEl) {
         this.labelEl.textContent =
           sector === 2
-            ? "OBJ 02 · SPLIT-LANE (2 TARGETS)"
-            : "OBJ 01 · CAPTURE 2 SILHOUETTES";
+            ? "OBJ 02 · SPLIT-LANE (3 TARGETS)"
+            : "OBJ 01 · CAPTURE 3 SILHOUETTES";
       }
     }
 
@@ -311,8 +340,8 @@
         t.vy += Math.sin(t.phase * t.waveSpeed) * 20 * dt;
 
         const spd = Math.hypot(t.vx, t.vy);
-        const maxSpd = this.sector === 2 ? 195 : 182;
-        const minSpd = 108;
+        const maxSpd = this.sector === 2 ? 235 : 215;
+        const minSpd = 135;
         if (spd > maxSpd) {
           t.vx = (t.vx / spd) * maxSpd;
           t.vy = (t.vy / spd) * maxSpd;
@@ -376,7 +405,7 @@
         if (chargeRate > 0) {
           t.progress = clamp(t.progress + chargeRate * dt, 0, 1);
         } else {
-          t.progress = Math.max(0, t.progress - dt * 0.08);
+          t.progress = Math.max(0, t.progress - dt * 0.14);
         }
 
         // Individual target captured!
