@@ -54,13 +54,16 @@
       this.noticeTitleEl = document.getElementById("objectiveNoticeTitle");
       this.noticeSubEl = document.getElementById("objectiveNoticeSub");
       this.noticeStatsEl = document.getElementById("objectiveNoticeStats");
+      this.scoreEl = document.getElementById("objectiveScoreRow");
       this.checklistEl = document.getElementById("objectiveChecklist");
       this.retryBtnEl = document.getElementById("objectiveRetryBtn");
+      this.bestScores = {};
       this.nextBtnEl = document.getElementById("objectiveNextBtn");
 
       if (this.retryBtnEl) {
         this.retryBtnEl.addEventListener("click", (event) => {
           event.stopPropagation();
+          if (window.LabAudio) window.LabAudio.playClick();
           this.reset();
         });
       }
@@ -322,6 +325,7 @@
           t.capturingByPlayer = false;
           t.capturingByBeam = false;
         }
+        if (window.LabAudio) window.LabAudio.playFailure();
         this._syncNoticeUI();
         this._syncHudUI();
         return;
@@ -448,6 +452,7 @@
           t.captured = true;
           t.capturingByPlayer = false;
           t.capturingByBeam = false;
+          if (window.LabAudio) window.LabAudio.playCapture();
           this._emitTargetCaptureBurst(t, aperture);
         }
       }
@@ -485,6 +490,7 @@
       // 4. Check full objective completion (both silhouettes captured!)
       if (this.targets.length > 0 && this.getCapturedCount() === this.targets.length) {
         this.status = "success";
+        if (window.LabAudio) window.LabAudio.playVictory();
         if (aperture) {
           aperture.pulse(1.3);
           aperture.spawnShockwave("cyan", 3.5);
@@ -576,6 +582,25 @@
               : ratioLeft >= 0.1
                 ? "B"
                 : "C";
+
+      const mult = this.sector === 3 ? 1.5 : this.sector === 2 ? 1.25 : 1.0;
+      const score = Math.round(
+        (captured * 500 + (this.status === "success" ? this.timeRemaining * 50 : 0)) * mult
+      );
+      const bestKey = `filament_best_s${this.sector}`;
+      let prevBest = this.bestScores[this.sector] || 0;
+      try {
+        prevBest = Math.max(prevBest, parseInt(localStorage.getItem(bestKey) || "0", 10) || 0);
+        if (score > prevBest) {
+          prevBest = score;
+          localStorage.setItem(bestKey, String(prevBest));
+        }
+      } catch (_) {}
+      this.bestScores[this.sector] = prevBest;
+
+      if (this.scoreEl) {
+        this.scoreEl.textContent = `SCORE ${score} · BEST ${prevBest}`;
+      }
 
       if (this.checklistEl) {
         this.checklistEl.innerHTML = this.targets
