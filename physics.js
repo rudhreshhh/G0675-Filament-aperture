@@ -160,8 +160,10 @@
           }
         );
 
-        // Angled top crossover chevron kickers guiding orbs between lanes
+        // Angled top crossover chevron kickers + lower inverted splitter + outer lane banks
         if (!compact) {
+          const lp = layout.leftPierX;
+          const rp = layout.rightPierX;
           walls.push(
             {
               x1: cx - 72,
@@ -181,6 +183,52 @@
               y2: b.minY + 62,
               radius: 7,
               restitution: 1.15,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            // Lower inverted V-splitter directing orbs outward into Left & Right lanes
+            {
+              x1: cx - 68,
+              y1: b.maxY - 30,
+              x2: cx - 14,
+              y2: b.maxY - 68,
+              radius: 7,
+              restitution: 1.16,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: cx + 68,
+              y1: b.maxY - 30,
+              x2: cx + 14,
+              y2: b.maxY - 68,
+              radius: 7,
+              restitution: 1.16,
+              color: "cyan",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            // Outer-lane angled bank deflectors aimed toward the center crossover archways
+            {
+              x1: b.minX + 18,
+              y1: cy - 36,
+              x2: Math.min(lp - 88, b.minX + 82),
+              y2: cy + 28,
+              radius: 6.5,
+              restitution: 1.14,
+              color: "cyan",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: b.maxX - 18,
+              y1: cy - 36,
+              x2: Math.max(rp + 88, b.maxX - 82),
+              y2: cy + 28,
+              radius: 6.5,
+              restitution: 1.14,
               color: "amber",
               hitFlash: 0,
               recoil: 0,
@@ -263,6 +311,75 @@
               radius: 7.5,
               restitution: 1.14,
               color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            // Upper-side counter-angled rails (opposite pitch for varied cross-chamber rebounds)
+            {
+              x1: leftX + 22,
+              y1: b.minY + 58,
+              x2: leftX - 26,
+              y2: b.minY + 114,
+              radius: 6.5,
+              restitution: 1.16,
+              color: "cyan",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: rightX - 22,
+              y1: b.minY + 58,
+              x2: rightX + 26,
+              y2: b.minY + 114,
+              radius: 6.5,
+              restitution: 1.16,
+              color: "cyan",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            // Upper center V-wedge splitter (deflects rising orbs outward left/right)
+            {
+              x1: cx - 64,
+              y1: b.minY + 34,
+              x2: cx - 10,
+              y2: b.minY + 72,
+              radius: 6.5,
+              restitution: 1.18,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: cx + 64,
+              y1: b.minY + 34,
+              x2: cx + 10,
+              y2: b.minY + 72,
+              radius: 6.5,
+              restitution: 1.18,
+              color: "amber",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            // Lower shallow twin ramps (bounces orbs upward toward the dual apertures)
+            {
+              x1: cx - 120,
+              y1: b.maxY - 56,
+              x2: cx - 44,
+              y2: b.maxY - 26,
+              radius: 6.5,
+              restitution: 1.15,
+              color: "cyan",
+              hitFlash: 0,
+              recoil: 0,
+            },
+            {
+              x1: cx + 120,
+              y1: b.maxY - 56,
+              x2: cx + 44,
+              y2: b.maxY - 26,
+              radius: 6.5,
+              restitution: 1.15,
+              color: "cyan",
               hitFlash: 0,
               recoil: 0,
             }
