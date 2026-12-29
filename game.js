@@ -5,6 +5,7 @@ const ctx = canvas.getContext("2d");
 
 const labBackground = new window.LabBackground();
 const aperture = new window.TungstenAperture();
+const physics = new window.BumperPhysics();
 const player = new window.Player();
 
 const controls = new window.InputControls(canvas, {
@@ -23,6 +24,9 @@ const controls = new window.InputControls(canvas, {
   },
   onSetFocus: (value) => {
     aperture.setFocus(value);
+  },
+  onSpawnOrb: () => {
+    physics.spawnRandomOrb(player.x, player.y - player.bodyHeight * 0.45);
   },
   onCanvasClick: (x, y) => {
     if (aperture.isPointInsideHousing(x, y)) {
@@ -72,6 +76,7 @@ function resizeCanvas() {
   labBackground.resize(state.width, state.height, state.dpr);
   const { cx, cy, apertureOuterR, apertureInnerR } = labBackground.layout;
   aperture.resize(cx, cy, apertureOuterR, apertureInnerR, state.width, state.height);
+  physics.resize(state.width, state.height, labBackground.layout);
 
   const bounds = getPlayBounds();
   if (!state.initialized) {
@@ -98,6 +103,9 @@ function update(dt) {
   // Update player character with smooth movement inside chamber bounds
   player.update(dt, controls, getPlayBounds());
 
+  // Resolve player collisions against angled bumper walls (slide on walk, rebound on dash)
+  physics.resolvePlayerCollisions(player);
+
   // Apply keyboard focus adjustments (Q / F or [ / ]) when aperture is active
   if (aperture.isActive()) {
     const focusDelta = controls.getFocusDelta(dt);
@@ -115,8 +123,12 @@ function update(dt) {
   );
 
   // Update animated circular tungsten iris aperture & focused beam
-  const aimTarget = controls.getAimTarget(player.x, player.y - player.bodyHeight * 0.45);
-  aperture.update(dt, state.elapsed, { x: player.x, y: player.y - player.bodyHeight * 0.45 }, aimTarget);
+  const updatedCenter = { x: player.x, y: player.y - player.bodyHeight * 0.45 };
+  const aimTarget = controls.getAimTarget(updatedCenter.x, updatedCenter.y);
+  aperture.update(dt, state.elapsed, updatedCenter, aimTarget);
+
+  // Step angled bumper rebound physics for orbs & sparks
+  physics.update(dt, player, aperture);
 
   // Subtle camera parallax responding to player position
   const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
@@ -142,8 +154,8 @@ function renderControlHint() {
 
   const { width, height } = state;
   const hint = aperture.isActive()
-    ? "AIM MOUSE · Q/F OR SCROLL FOCUS · E / CLICK APERTURE TO CLOSE"
-    : "WASD / ARROWS MOVE · SHIFT DASH · E OR CLICK APERTURE TO ACTIVATE";
+    ? "AIM MOUSE · Q/F OR SCROLL FOCUS · B SPAWN ORB · E / CLICK TO CLOSE"
+    : "WASD / ARROWS · SHIFT DASH · B SPAWN ORB · E / CLICK APERTURE";
 
   ctx.save();
   ctx.font = "11px ui-monospace, monospace";
@@ -163,6 +175,7 @@ function render() {
   labBackground.render(ctx, elapsed, parallax);
   aperture.renderMechanism(ctx, elapsed);
   aperture.renderLightBeam(ctx, elapsed);
+  physics.render(ctx);
   player.render(ctx);
   renderControlHint();
 }

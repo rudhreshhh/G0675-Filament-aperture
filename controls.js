@@ -24,6 +24,8 @@
         typeof callbacks.onSetFocus === "function" ? callbacks.onSetFocus : () => {};
       this.onCanvasClick =
         typeof callbacks.onCanvasClick === "function" ? callbacks.onCanvasClick : () => {};
+      this.onSpawnOrb =
+        typeof callbacks.onSpawnOrb === "function" ? callbacks.onSpawnOrb : () => {};
 
       // Keyboard state
       this.keys = new Set();
@@ -113,6 +115,8 @@
             this.onDash();
           } else if (event.code === "KeyE" || event.code === "Enter") {
             this.onToggleAperture(false);
+          } else if (event.code === "KeyB") {
+            this.onSpawnOrb();
           }
         }
       });
