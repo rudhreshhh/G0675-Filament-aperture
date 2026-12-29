@@ -4,8 +4,12 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const labBackground = new window.LabBackground();
+const aperture = new window.TungstenAperture();
 const player = new window.Player();
-const controls = new window.InputControls(canvas, () => player.triggerDash());
+const controls = new window.InputControls(canvas, () => {
+  player.triggerDash();
+  aperture.pulse(0.65);
+});
 
 const state = {
   width: 0,
@@ -46,6 +50,8 @@ function resizeCanvas() {
   ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
   labBackground.resize(state.width, state.height, state.dpr);
+  const { cx, cy, apertureOuterR, apertureInnerR } = labBackground.layout;
+  aperture.resize(cx, cy, apertureOuterR, apertureInnerR);
 
   const bounds = getPlayBounds();
   if (!state.initialized) {
@@ -70,6 +76,12 @@ function update(dt) {
   // Sync mobile dash button cooldown arc
   controls.updateDashCooldown(player.dashCooldownTimer, player.dashCooldown);
 
+  // Update animated circular tungsten iris aperture (responds gently to player proximity)
+  aperture.update(dt, state.elapsed, {
+    x: player.x,
+    y: player.y - player.bodyHeight * 0.45,
+  });
+
   // Subtle camera parallax responding to player position
   const playerNormX = state.width > 0 ? (player.x / state.width - 0.5) * 2 : 0;
   const playerNormY = state.height > 0 ? (player.y / state.height - 0.5) * 2 : 0;
@@ -81,34 +93,6 @@ function update(dt) {
   state.parallax.y += (targetY - state.parallax.y) * smooth;
 
   labBackground.update(dt);
-}
-
-function renderApertureEmblem() {
-  const { elapsed } = state;
-  const { cx, cy, apertureInnerR } = labBackground.layout;
-  const pulse = 0.85 + Math.sin(elapsed * 1.8) * 0.15;
-
-  ctx.save();
-  ctx.translate(cx, cy);
-
-  // Subtle recessed chamber watermark behind the controllable silhouette
-  ctx.strokeStyle = `rgba(255, 190, 96, ${0.26 * pulse})`;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(0, 0, apertureInnerR * 0.62, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(242, 232, 214, 0.42)";
-  ctx.font = "600 16px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("FILAMENT APERTURE", 0, -5);
-
-  ctx.fillStyle = `rgba(255, 178, 86, ${0.38 * pulse})`;
-  ctx.font = "10px ui-monospace, monospace";
-  ctx.fillText("CHAMBER 01 // ACTIVE", 0, 14);
-
-  ctx.restore();
 }
 
 function renderControlHint() {
@@ -138,7 +122,7 @@ function render() {
   ctx.fillRect(0, 0, width, height);
 
   labBackground.render(ctx, elapsed, parallax);
-  renderApertureEmblem();
+  aperture.render(ctx, elapsed);
   player.render(ctx);
   renderControlHint();
 }

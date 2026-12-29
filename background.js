@@ -594,7 +594,7 @@
       ctx.arc(0, 0, outerR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Dark inner aperture recessed well (keeps center calm & high contrast for gameplay)
+      // Dark inner aperture recessed well (animated iris blades render inside via TungstenAperture)
       const wellGrad = ctx.createRadialGradient(0, -innerR * 0.12, innerR * 0.08, 0, 0, innerR);
       wellGrad.addColorStop(0, "#0b0f15");
       wellGrad.addColorStop(0.68, "#06080c");
@@ -603,27 +603,6 @@
       ctx.beginPath();
       ctx.arc(0, 0, innerR, 0, Math.PI * 2);
       ctx.fill();
-
-      // Recessed aperture shutter blades inside edge of well (subtle mechanical detail)
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.strokeStyle = "rgba(65, 82, 104, 0.18)";
-      ctx.lineWidth = 1.2;
-      const blades = 12;
-      for (let i = 0; i < blades; i++) {
-        const a = (Math.PI * 2 * i) / blades;
-        const x1 = Math.cos(a) * innerR * 1.02;
-        const y1 = Math.sin(a) * innerR * 1.02;
-        const x2 = Math.cos(a + 0.52) * innerR * 0.62;
-        const y2 = Math.sin(a + 0.52) * innerR * 0.62;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-      ctx.restore();
 
       // Machined degree tick ring & recessed brass/steel rivets around bezel
       const boltR = (outerR + innerR) * 0.5;
